@@ -128,4 +128,12 @@ export const indicadoresRoutes: Routes = [
         (m) => m.EscolaDetalhePageComponent,
       ),
   },
+  {
+    // FE19 (sprint 6): usa dados fictícios até a BE17; o FE17 liga o card do indicador aqui.
+    path: 'distorcao-idade-serie/analise-temporal',
+    loadComponent: () =>
+      import('./pages/distorcao-idade-serie/analise-temporal-page/distorcao-analise-temporal-page.component').then(
+        (m) => m.DistorcaoAnaliseTemporalPageComponent,
+      ),
+  },
 ];

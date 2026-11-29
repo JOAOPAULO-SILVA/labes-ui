@@ -1,0 +1,17 @@
+/* Complementa o SCSS da análise temporal de infraestrutura (mesmo layout da REQ07). */
+.regras__fonte {
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+
+  a {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--sie-color-primary);
+    font-weight: 800;
+  }
+
+  .pi {
+    font-size: 0.72rem;
+  }
+}
