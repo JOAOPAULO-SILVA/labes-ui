@@ -96,3 +96,27 @@ small {
   color: var(--sie-color-muted);
   font-size: 0.78rem;
 }
+
+/* Variação (distorção idade-série): seta + texto; a cor reforça, não substitui. */
+.tendencia {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  font-weight: 800;
+
+  .pi {
+    font-size: 0.72rem;
+  }
+}
+
+.tendencia--aumento {
+  color: #a8430c;
+}
+
+.tendencia--reducao {
+  color: #0b7a57;
+}
+
+.tendencia--estavel {
+  color: var(--sie-color-muted);
+}

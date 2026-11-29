@@ -1,0 +1,51 @@
+<section
+  class="cobertura-anos"
+  aria-labelledby="taxas-por-ano-titulo"
+  [attr.aria-busy]="carregando()"
+>
+  <h2 id="taxas-por-ano-titulo">{{ titulo() }}</h2>
+
+  <ul class="cobertura-anos__lista">
+    @for (cartao of cartoes(); track cartao.ano) {
+      <li class="cartao-ano" [class]="'cartao-ano--' + cartao.variante">
+        <span class="cartao-ano__ano">{{ cartao.ano }}</span>
+        @if (carregando()) {
+          <span class="skeleton-valor"></span>
+        } @else if (cartao.mensagem) {
+          <span class="cartao-ano__rotulo">{{ cartao.mensagem }}</span>
+        } @else {
+          <ul class="taxas-ano">
+            @for (linha of cartao.linhas; track linha.rotulo) {
+              <li class="taxa-ano" [class.taxa-ano--ausente]="!linha.disponivel">
+                <span
+                  class="taxa-ano__marca"
+                  [style.background]="linha.cor"
+                  aria-hidden="true"
+                ></span>
+                <span class="taxa-ano__rotulo"
+                  >{{ linha.rotulo }}<span class="sr-only">: </span></span
+                >
+                <strong class="taxa-ano__valor">{{ linha.valor }}</strong>
+                @if (linha.detalhe) {
+                  <small class="taxa-ano__detalhe">{{ linha.detalhe }}</small>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (comoInterpretar(); as texto) {
+    @if (!carregando()) {
+      <aside class="como-interpretar">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div>
+          <h3>Como interpretar</h3>
+          <p>{{ texto }}</p>
+        </div>
+      </aside>
+    }
+  }
+</section>
