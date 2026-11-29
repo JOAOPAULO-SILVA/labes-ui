@@ -136,4 +136,12 @@ export const indicadoresRoutes: Routes = [
         (m) => m.DistorcaoAnaliseTemporalPageComponent,
       ),
   },
+  {
+    // FE20 (sprint 6, condicionado à REQ08): comparação entre municípios, redes ou localizações.
+    path: 'distorcao-idade-serie/comparacao',
+    loadComponent: () =>
+      import('./pages/distorcao-idade-serie/comparacao-page/distorcao-comparacao-page.component').then(
+        (m) => m.DistorcaoComparacaoPageComponent,
+      ),
+  },
 ];

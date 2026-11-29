@@ -1,0 +1,192 @@
+<div class="analise-temporal-page">
+  <app-abas-analise-temporal [abas]="abas" [rotuloNavegacao]="rotuloNavegacao" />
+  <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
+
+  @if (ficticio()) {
+    <app-aviso-dados-ficticios />
+  }
+
+  <app-filtros-analise
+    [campos]="camposComparacao"
+    [acoes]="acoesComparacao"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicar()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #camposComparacao>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo" id="modo-comparacao-titulo">
+        {{ textos.filtros.grupoModo }}
+      </span>
+      <div class="modos" role="group" aria-labelledby="modo-comparacao-titulo">
+        @for (m of modos; track m.modo) {
+          <button
+            type="button"
+            [class.ativo]="rascunho().modo === m.modo"
+            [attr.aria-pressed]="rascunho().modo === m.modo"
+            [disabled]="!catalogoPronto()"
+            (click)="escolherModo(m.modo)"
+          >
+            {{ m.rotulo }}
+          </button>
+        }
+      </div>
+
+      @switch (rascunho().modo) {
+        @case ('municipios') {
+          <app-multi-select
+            [label]="textos.filtros.municipios"
+            [options]="opcoesMunicipio()"
+            [resumo]="resumoItens()"
+            [hint]="textos.filtros.itensDica"
+            [error]="erroItens()"
+            [searchable]="true"
+            searchPlaceholder="Buscar município"
+            [disabled]="!catalogoPronto()"
+            [ngModel]="rascunho().municipios"
+            (ngModelChange)="alterar({ municipios: $event ?? [] })"
+          />
+        }
+        @case ('dependencias') {
+          <app-multi-select
+            [label]="textos.filtros.dependencias"
+            [options]="opcoesDependencia()"
+            [resumo]="resumoItens()"
+            [hint]="textos.filtros.itensDica"
+            [error]="erroItens()"
+            [disabled]="!catalogoPronto()"
+            [ngModel]="rascunho().dependencias"
+            (ngModelChange)="alterar({ dependencias: $event ?? [] })"
+          />
+        }
+        @case ('localizacoes') {
+          <p class="modo-dica">{{ textos.filtros.urbanaRural }}</p>
+        }
+      }
+    </div>
+
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoRecorte }}</span>
+      @if (rascunho().modo !== 'municipios') {
+        <app-select
+          [id]="'comparacao-municipio-select'"
+          [label]="textos.filtros.municipio"
+          [placeholder]="textos.filtros.municipioPlaceholder"
+          searchPlaceholder="Buscar município"
+          emptyMessage="Nenhum município encontrado"
+          [options]="opcoesMunicipio()"
+          [searchable]="true"
+          [showClear]="true"
+          [loading]="estadoCatalogo().tipo === 'carregando'"
+          [disabled]="!catalogoPronto()"
+          [ngModel]="rascunho().municipio"
+          (ngModelChange)="alterar({ municipio: $event })"
+        />
+      }
+      @if (rascunho().modo !== 'dependencias') {
+        <app-select
+          [id]="'comparacao-dependencia-select'"
+          [label]="textos.filtros.dependencia"
+          [options]="opcoesDependencia()"
+          [disabled]="!catalogoPronto()"
+          [ngModel]="rascunho().dependencia"
+          (ngModelChange)="alterar({ dependencia: $event ?? 'Total' })"
+        />
+      }
+      @if (rascunho().modo !== 'localizacoes') {
+        <app-select
+          [id]="'comparacao-localizacao-select'"
+          [label]="textos.filtros.localizacao"
+          [options]="opcoesLocalizacao()"
+          [disabled]="!catalogoPronto()"
+          [ngModel]="rascunho().localizacao"
+          (ngModelChange)="alterar({ localizacao: $event ?? 'Total' })"
+        />
+      }
+      <app-select
+        [id]="'comparacao-indicador-select'"
+        [label]="textos.filtros.indicador"
+        [options]="opcoesIndicador()"
+        [searchable]="true"
+        searchPlaceholder="Buscar etapa ou série"
+        [disabled]="!catalogoPronto()"
+        [ngModel]="rascunho().indicador"
+        (ngModelChange)="alterar({ indicador: $event ?? 'fundamental_total' })"
+      />
+    </div>
+
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoTempo }}</span>
+      <app-range-slider
+        [label]="textos.filtros.anos"
+        [hint]="textos.filtros.anosDica"
+        [min]="limitesAnos()[0]"
+        [max]="limitesAnos()[1]"
+        [minimoInclusivo]="2"
+        [disabled]="!catalogoPronto()"
+        [ngModel]="rascunho().anos ?? limitesAnos()"
+        (ngModelChange)="onAnosChange($event)"
+      />
+    </div>
+  </ng-template>
+
+  <ng-template #acoesComparacao>
+    <app-button label="Limpar" variant="secondary" (clicked)="limpar()" />
+    <app-button label="Aplicar" [disabled]="aplicarDesabilitado()" (clicked)="aplicar()" />
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite">
+    @if (comparacao()) {
+      <p class="recorte-fixo">
+        <strong>Recorte fixo:</strong>
+        {{ recorteFixo() }}
+      </p>
+      <app-comparacao-resumo
+        [itensProntos]="resumoCartoes()"
+        [avisoPronto]="avisoResumo()"
+        [carregando]="carregando()"
+      />
+    }
+
+    <p class="dica-grafico">{{ dicaGrafico() }}</p>
+
+    <app-comparacao-grafico
+      [titulo]="textos.tituloGrafico"
+      [figuraPronta]="figura()"
+      [legenda]="[]"
+      [carregando]="carregando()"
+      [descricaoCarregando]="textos.carregandoGrafico"
+      [mensagem]="mensagemGrafico()"
+      [erro]="erroGrafico()"
+      [acaoLabel]="acaoGrafico()"
+      (acao)="tentarNovamente()"
+    />
+
+    <app-taxas-por-ano
+      [cartoes]="cartoesAno()"
+      [carregando]="carregando()"
+      [comoInterpretar]="comoInterpretar()"
+    />
+
+    <section class="regras" aria-labelledby="regras-comparacao-titulo">
+      <h2 id="regras-comparacao-titulo">Regras metodológicas</h2>
+      <ol>
+        @for (regra of regras(); track regra) {
+          <li>{{ regra }}</li>
+        }
+      </ol>
+      @if (fonte()?.url; as url) {
+        <p class="regras__fonte">
+          <a [href]="url" target="_blank" rel="noopener noreferrer">
+            Metodologia oficial do INEP
+            <i class="pi pi-external-link" aria-hidden="true"></i>
+          </a>
+        </p>
+      }
+    </section>
+  </div>
+</div>
