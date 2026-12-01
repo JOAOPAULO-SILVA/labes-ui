@@ -33,3 +33,7 @@ export type { GetComparacaoInfraestruturaMunicipioInfraestruturaAnaliseTemporalE
 export { getComparacaoInfraestruturaMunicipioInfraestruturaAnaliseTemporalEscolasCoEntidadeComparacaoMunicipioGet as getComparacaoInfraestruturaMunicipioInfraestruturaAnaliseTemporalEscolasCoEntidadeComparacaoMunicipioGet } from './fn/infraestrutura/get-comparacao-infraestrutura-municipio-infraestrutura-analise-temporal-escolas-co-entidade-comparacao-municipio-get';
 export type { GetFiltrosFiltrosGet$Params as GetFiltrosFiltrosGet$Params } from './fn/filtros/get-filtros-filtros-get';
 export { getFiltrosFiltrosGet as getFiltrosFiltrosGet } from './fn/filtros/get-filtros-filtros-get';
+export type { GetFiltrosTdiDistorcaoIdadeSerieFiltrosGet$Params as GetFiltrosTdiDistorcaoIdadeSerieFiltrosGet$Params } from './fn/distorcao-idade-serie/get-filtros-tdi-distorcao-idade-serie-filtros-get';
+export { getFiltrosTdiDistorcaoIdadeSerieFiltrosGet as getFiltrosTdiDistorcaoIdadeSerieFiltrosGet } from './fn/distorcao-idade-serie/get-filtros-tdi-distorcao-idade-serie-filtros-get';
+export type { GetVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet$Params as GetVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet$Params } from './fn/distorcao-idade-serie/get-visao-geral-tdi-distorcao-idade-serie-municipios-co-municipio-get';
+export { getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet as getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet } from './fn/distorcao-idade-serie/get-visao-geral-tdi-distorcao-idade-serie-municipios-co-municipio-get';

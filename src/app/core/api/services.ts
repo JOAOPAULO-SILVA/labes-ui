@@ -6,3 +6,4 @@ export { AcessibilidadeService } from './services/acessibilidade.service';
 export { ConectividadeService } from './services/conectividade.service';
 export { InfraestruturaService } from './services/infraestrutura.service';
 export { FiltrosService } from './services/filtros.service';
+export { DistorcaoIdadeSerieService } from './services/distorcao-idade-serie.service';
