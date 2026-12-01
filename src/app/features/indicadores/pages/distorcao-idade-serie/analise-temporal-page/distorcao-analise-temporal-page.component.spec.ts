@@ -166,7 +166,7 @@ describe('DistorcaoAnaliseTemporalPageComponent (FE19)', () => {
 
   it('mostra as abas da distorção idade-série', () => {
     const abas = [...el().querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(abas).toEqual(['Análise temporal', 'Análise comparativa']);
+    expect(abas).toEqual(['Visão geral', 'Análise temporal', 'Análise comparativa']);
   });
 
   it('lista os municípios do catálogo', () => {

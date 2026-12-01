@@ -23,8 +23,13 @@ import {
   taxaDisponivel,
 } from '../../utils/distorcao-idade-serie';
 
-/** Abas da distorção idade-série; o FE17/FE18 acrescenta "Visão geral" aqui. */
+/** Abas da distorção idade-série (REQ08 §2.2): Visão geral | Análise temporal | Análise comparativa. */
 export const ABAS_DISTORCAO: readonly AbaAnaliseTemporal[] = [
+  {
+    rotulo: 'Visão geral',
+    rota: '/indicadores/distorcao-idade-serie/visao-geral',
+    icone: 'pi-th-large',
+  },
   {
     rotulo: 'Análise temporal',
     rota: '/indicadores/distorcao-idade-serie/analise-temporal',

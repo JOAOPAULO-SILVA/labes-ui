@@ -40,7 +40,8 @@ export interface FonteDistorcaoDto {
   nome: string;
   url: string | null;
   anos_referencia: number[];
-  data_carga: string | null;
+  /** A BE16 omite o campo em cargas antigas, sem metadado. */
+  data_carga?: string | null;
 }
 
 export interface MetodologiaDistorcaoDto {

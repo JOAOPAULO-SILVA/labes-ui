@@ -227,6 +227,30 @@ export interface CatalogoDistorcaoModel {
   ficticio: boolean;
 }
 
+/** Recorte da visão geral (BE16); `ano` nulo deixa a API usar o último exercício carregado. */
+export interface RecorteVisaoGeralDistorcaoModel {
+  ano: number | null;
+  dependencia: DependenciaDistorcao;
+  localizacao: LocalizacaoDistorcao;
+}
+
+/** Taxa de uma etapa ou série no ano de referência. */
+export interface TaxaIndicadorDistorcaoModel extends TaxaDistorcaoModel {
+  indicador: IndicadorDistorcaoInfo;
+}
+
+/** FE18: situação do município no ano, dependência e localização escolhidos. */
+export interface VisaoGeralDistorcaoModel {
+  municipio: MunicipioDistorcaoModel;
+  ano: number;
+  dependencia: DependenciaDistorcao;
+  localizacao: LocalizacaoDistorcao;
+  /** As 17 medidas, na ordem do catálogo; a que a API não devolver vem `sem_registro`. */
+  taxas: TaxaIndicadorDistorcaoModel[];
+  fonte: FonteDistorcaoModel;
+  metodologia: MetodologiaDistorcaoModel;
+}
+
 /** FE20: o que varia entre os itens comparados; o resto do recorte fica fixo. */
 export type ModoComparacaoDistorcao = 'municipios' | 'dependencias' | 'localizacoes';
 

@@ -1,11 +1,17 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, defer, forkJoin, of, throwError } from 'rxjs';
 import { catchError, delay, map } from 'rxjs/operators';
 
+import { ApiConfiguration } from '../../../core/api/api-configuration';
+import { getFiltrosTdiDistorcaoIdadeSerieFiltrosGet } from '../../../core/api/fn/distorcao-idade-serie/get-filtros-tdi-distorcao-idade-serie-filtros-get';
+import { getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet } from '../../../core/api/fn/distorcao-idade-serie/get-visao-geral-tdi-distorcao-idade-serie-municipios-co-municipio-get';
 import {
   mapComparacaoDistorcao,
+  mapErroVisaoGeralDistorcao,
   mapFiltrosDistorcaoResponseToModel,
   mapSerieTemporalDistorcaoResponseToModel,
+  mapVisaoGeralDistorcaoResponseToModel,
 } from '../mappers/distorcao-idade-serie.mapper';
 import { mapComparacaoEscolaMunicipioErro } from '../mappers/infraestrutura.mapper';
 import { gerarFiltrosFicticios, gerarSerieFicticia } from '../mocks/distorcao-idade-serie.mock';
@@ -19,7 +25,9 @@ import {
   ComparacaoDistorcaoModel,
   ConsultaComparacaoDistorcao,
   RecorteDistorcaoModel,
+  RecorteVisaoGeralDistorcaoModel,
   SerieTemporalDistorcaoModel,
+  VisaoGeralDistorcaoModel,
 } from '../models/distorcao-idade-serie.models';
 import { ErroComparacaoMunicipioModel } from '../models/infraestrutura.models';
 
@@ -44,6 +52,8 @@ const MENSAGEM_RECORTE_INVALIDO =
 @Injectable({ providedIn: 'root' })
 export class DistorcaoIdadeSerieFacade {
   private readonly latencia = inject(LATENCIA_DADOS_FICTICIOS_MS);
+  private readonly http = inject(HttpClient);
+  private readonly apiConfig = inject(ApiConfiguration);
 
   /** Municípios, anos, dependências, localizações e indicadores disponíveis. */
   listarFiltros(): Observable<CatalogoDistorcaoModel> {
@@ -98,6 +108,40 @@ export class DistorcaoIdadeSerieFacade {
         }),
       ),
     ).pipe(map((respostas) => mapComparacaoDistorcao(consulta, respostas)));
+  }
+
+  /**
+   * FE18: catálogo oficial da BE16 (`GET /distorcao-idade-serie/filtros`). A análise
+   * temporal e a comparativa continuam no catálogo fictício até a BE17.
+   */
+  listarFiltrosVisaoGeral(): Observable<CatalogoDistorcaoModel> {
+    return getFiltrosTdiDistorcaoIdadeSerieFiltrosGet(this.http, this.apiConfig.rootUrl).pipe(
+      map((resposta) => mapFiltrosDistorcaoResponseToModel(resposta.body, false)),
+      catchError((erro: unknown) => throwError(() => mapErroVisaoGeralDistorcao(erro))),
+    );
+  }
+
+  /**
+   * FE18: taxas oficiais das 17 medidas de um município (BE16) no ano, dependência e
+   * localização escolhidos. Cancelar a inscrição cancela a consulta.
+   */
+  obterVisaoGeral(
+    coMunicipio: number,
+    recorte: RecorteVisaoGeralDistorcaoModel,
+  ): Observable<VisaoGeralDistorcaoModel> {
+    return getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet(
+      this.http,
+      this.apiConfig.rootUrl,
+      {
+        co_municipio: coMunicipio,
+        ...(recorte.ano === null ? {} : { ano: recorte.ano }),
+        dependencia: recorte.dependencia,
+        localizacao: recorte.localizacao,
+      },
+    ).pipe(
+      map((resposta) => mapVisaoGeralDistorcaoResponseToModel(resposta.body)),
+      catchError((erro: unknown) => throwError(() => mapErroVisaoGeralDistorcao(erro))),
+    );
   }
 
   private buscarFiltros(): Observable<FiltrosDistorcaoResponseDto> {

@@ -13,8 +13,12 @@ import {
   PontoDistorcaoModel,
   SerieTemporalDistorcaoModel,
   TaxaDistorcaoModel,
+  VisaoGeralDistorcaoModel,
   infoIndicadorDistorcao,
 } from '../models/distorcao-idade-serie.models';
+import { VisaoGeralTdiResponse } from '../../../core/api/models/visao-geral-tdi-response';
+import { ErroComparacaoMunicipioModel } from '../models/infraestrutura.models';
+import { mapComparacaoEscolaMunicipioErro } from './infraestrutura.mapper';
 import {
   FiltrosDistorcaoResponseDto,
   FonteDistorcaoDto,
@@ -38,7 +42,10 @@ export function anosDoIntervalo(inicio: number, fim: number): number[] {
  * Taxa da API → model. Ponto ausente é `sem_registro`; `disponivel` sem número válido vira
  * `nao_informado`. Nenhuma ausência vira 0, e 0 continua 0.
  */
-export function normalizarTaxa(dto: PontoDistorcaoDto | undefined): TaxaDistorcaoModel {
+export function normalizarTaxa(
+  // `ano` é opcional: a visão geral (BE16) traz a taxa por indicador, sem ano no item.
+  dto: (Omit<PontoDistorcaoDto, 'ano'> & { ano?: number }) | undefined,
+): TaxaDistorcaoModel {
   if (!dto) return { valor: null, estado: 'sem_registro' };
   if (dto.estado === 'disponivel') {
     return numeroValido(dto.taxa_percentual)
@@ -171,6 +178,48 @@ export function mapSerieTemporalDistorcaoResponseToModel(
     metodologia,
     ficticio,
   };
+}
+
+/**
+ * `GET /distorcao-idade-serie/municipios/{co}` (BE16) → model. Devolve as 17 medidas na
+ * ordem do catálogo; medida que não vier na resposta é `sem_registro`, nunca 0.
+ */
+export function mapVisaoGeralDistorcaoResponseToModel(
+  dto: VisaoGeralTdiResponse,
+): VisaoGeralDistorcaoModel {
+  const d = dto.data;
+  const porChave = new Map(d.taxas.map((t) => [t.indicador as string, t]));
+  return {
+    municipio: { codigo: d.municipio.co_municipio, nome: d.municipio.no_municipio },
+    ano: d.filtros.ano,
+    dependencia: dependenciaValida(d.filtros.dependencia),
+    localizacao: localizacaoValida(d.filtros.localizacao),
+    taxas: CATALOGO_INDICADORES_DISTORCAO.map((indicador) => ({
+      indicador,
+      ...normalizarTaxa(porChave.get(indicador.chave)),
+    })),
+    fonte: mapFonteDistorcao(d.fonte),
+    metodologia: mapMetodologiaDistorcao(d.metodologia),
+  };
+}
+
+/** Mensagens de erro da REQ08 §2.5. */
+export const MENSAGENS_ERRO_DISTORCAO = {
+  naoEncontrado: 'Município ou recorte não encontrado na base de Distorção Idade-Série.',
+  requisicao: 'Falha na requisição. Por favor, tente novamente.',
+  fonte: 'Erro ao carregar os dados. A fonte de dados está indisponível.',
+} as const;
+
+/** Erro HTTP da BE16 → código estável e mensagem da REQ08 (404, 422, 500/503). */
+export function mapErroVisaoGeralDistorcao(erro: unknown): ErroComparacaoMunicipioModel {
+  const { codigo } = mapComparacaoEscolaMunicipioErro(erro, 'municipio');
+  const mensagem =
+    codigo === 'not_found'
+      ? MENSAGENS_ERRO_DISTORCAO.naoEncontrado
+      : codigo === 'validation_error'
+        ? MENSAGENS_ERRO_DISTORCAO.requisicao
+        : MENSAGENS_ERRO_DISTORCAO.fonte;
+  return { codigo, mensagem };
 }
 
 /**

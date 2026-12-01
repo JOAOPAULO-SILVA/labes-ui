@@ -1,0 +1,165 @@
+<div class="analise-temporal-page">
+  <app-abas-analise-temporal [abas]="abas" [rotuloNavegacao]="rotuloNavegacao" />
+  <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
+
+  <app-filtros-analise
+    [campos]="camposVisaoGeral"
+    [acoes]="acoesVisaoGeral"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicar()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #camposVisaoGeral>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoMunicipio }}</span>
+      <app-select
+        [id]="'distorcao-vg-municipio-select'"
+        [label]="textos.filtros.municipio"
+        [placeholder]="textos.filtros.municipioPlaceholder"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesMunicipio()"
+        [searchable]="true"
+        [showClear]="true"
+        [loading]="estadoCatalogo().tipo === 'carregando'"
+        [disabled]="!catalogoPronto()"
+        [ngModel]="rascunho().municipio"
+        (ngModelChange)="alterar({ municipio: $event })"
+      />
+      <app-select
+        [id]="'distorcao-vg-dependencia-select'"
+        [label]="textos.filtros.dependencia"
+        [options]="opcoesDependencia()"
+        [disabled]="!catalogoPronto()"
+        [ngModel]="rascunho().dependencia"
+        (ngModelChange)="alterar({ dependencia: $event ?? 'Total' })"
+      />
+      <app-select
+        [id]="'distorcao-vg-localizacao-select'"
+        [label]="textos.filtros.localizacao"
+        [options]="opcoesLocalizacao()"
+        [disabled]="!catalogoPronto()"
+        [ngModel]="rascunho().localizacao"
+        (ngModelChange)="alterar({ localizacao: $event ?? 'Total' })"
+      />
+    </div>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoTempo }}</span>
+      <app-select
+        [id]="'distorcao-vg-ano-select'"
+        [label]="textos.filtros.ano"
+        [options]="opcoesAno()"
+        [disabled]="!catalogoPronto()"
+        [ngModel]="rascunho().ano ?? ultimoAno()"
+        (ngModelChange)="onAnoChange($event)"
+      />
+    </div>
+  </ng-template>
+
+  <ng-template #acoesVisaoGeral>
+    <app-button label="Limpar" variant="secondary" (clicked)="limpar()" />
+    <app-button label="Aplicar" [disabled]="aplicarDesabilitado()" (clicked)="aplicar()" />
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite">
+    <app-comparacao-resumo
+      [itensProntos]="resumoItens()"
+      [avisoPronto]="avisoResumo()"
+      [carregando]="carregando()"
+    />
+
+    @if (figura()) {
+      <p class="dica-grafico">{{ dicaGrafico() }}</p>
+    }
+
+    <app-comparacao-grafico
+      [titulo]="tituloGrafico()"
+      [figuraPronta]="figura()"
+      [legenda]="[]"
+      [altura]="alturaGrafico()"
+      [carregando]="carregando()"
+      [descricaoCarregando]="textos.carregandoGrafico"
+      [mensagem]="mensagemGrafico()"
+      [erro]="erroGrafico()"
+      [acaoLabel]="acaoGrafico()"
+      (acao)="tentarNovamente()"
+    />
+
+    @if (tabela(); as t) {
+      <section class="tabela-taxas" aria-labelledby="tabela-taxas-titulo">
+        <h2 id="tabela-taxas-titulo">{{ textos.tituloTabela }}</h2>
+        <div class="tabela-taxas__rolagem">
+          <table>
+            <caption>
+              {{
+                t.legenda
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Etapa ou série escolar</th>
+                <th scope="col" class="tabela-taxas__num">Taxa de distorção</th>
+              </tr>
+            </thead>
+            @for (grupo of t.grupos; track grupo.etapa) {
+              <tbody>
+                <tr class="tabela-taxas__grupo">
+                  <th scope="colgroup" colspan="2">{{ grupo.etapa }}</th>
+                </tr>
+                @for (linha of grupo.linhas; track linha.rotulo) {
+                  <tr [class.tabela-taxas__destaque]="linha.destaque">
+                    <th scope="row">{{ linha.rotulo }}</th>
+                    <td class="tabela-taxas__num">
+                      @if (linha.detalhe) {
+                        <span class="tabela-taxas__sem-dados">{{ linha.valor }}</span>
+                        <small>{{ linha.detalhe }}</small>
+                      } @else {
+                        {{ linha.valor }}
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (descricaoFonte(); as descricao) {
+      <p class="fonte-dados">
+        <i class="pi pi-database" aria-hidden="true"></i>
+        {{ descricao }}
+      </p>
+    }
+
+    <aside class="como-interpretar" aria-labelledby="como-interpretar-vg-titulo">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div>
+        <h2 id="como-interpretar-vg-titulo">Como interpretar</h2>
+        <p>{{ comoInterpretar() }}</p>
+      </div>
+    </aside>
+
+    <section class="regras" aria-labelledby="regras-distorcao-vg-titulo">
+      <h2 id="regras-distorcao-vg-titulo">Regras metodológicas</h2>
+      <ol>
+        @for (regra of regras(); track regra) {
+          <li>{{ regra }}</li>
+        }
+      </ol>
+      @if (fonte()?.url; as url) {
+        <p class="regras__fonte">
+          <a [href]="url" target="_blank" rel="noopener noreferrer">
+            Metodologia oficial do INEP
+            <i class="pi pi-external-link" aria-hidden="true"></i>
+          </a>
+        </p>
+      }
+    </section>
+  </div>
+</div>
