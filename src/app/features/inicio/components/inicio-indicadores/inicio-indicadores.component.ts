@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import {
   Accessibility,
   ArrowRight,
+  GraduationCap,
   LucideAngularModule,
   LucideIconData,
   School,
@@ -62,6 +63,16 @@ export class InicioIndicadoresComponent {
       background: 'rgba(122, 63, 209, 0.13)',
       icon: School,
       route: '/indicadores/infraestrutura',
+      active: true,
+    },
+    {
+      title: 'Distorção Idade-Série',
+      description:
+        'Acompanhe o percentual de estudantes com atraso escolar de dois anos ou mais por etapa, série e rede de ensino (2022-2025).',
+      color: '#c2410c',
+      background: 'rgba(194, 65, 12, 0.12)',
+      icon: GraduationCap,
+      route: '/indicadores/distorcao-idade-serie',
       active: true,
     },
   ];

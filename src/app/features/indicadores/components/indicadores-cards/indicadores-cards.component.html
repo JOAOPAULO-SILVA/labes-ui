@@ -6,7 +6,7 @@
       </h2>
     </div>
 
-    <div class="indicadores-grid">
+    <div class="indicadores-grid" [class.indicadores-grid--quatro]="items().length === 4">
       @for (indicador of items(); track indicador.title) {
         @if (indicador.active && indicador.route) {
           <a
