@@ -310,6 +310,8 @@ export interface ItemResumoComparacaoModel {
   icone: string;
   /** Valor exibido como selo, como a diferença no protótipo. */
   selo?: boolean;
+  /** Sentido de uma variação: põe seta e cor na descrição (a cor nunca vem sozinha). */
+  tendencia?: 'aumento' | 'reducao' | 'estavel';
 }
 
 const ICONES_RESUMO = {

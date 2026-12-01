@@ -128,4 +128,34 @@ export const indicadoresRoutes: Routes = [
         (m) => m.EscolaDetalhePageComponent,
       ),
   },
+  {
+    // FE17: o card "Distorção Idade-Série" abre a área pela primeira aba (Visão geral).
+    path: 'distorcao-idade-serie',
+    pathMatch: 'full',
+    redirectTo: 'distorcao-idade-serie/visao-geral',
+  },
+  {
+    // FE18: visão geral com os dados oficiais da BE16.
+    path: 'distorcao-idade-serie/visao-geral',
+    loadComponent: () =>
+      import('./pages/distorcao-idade-serie/visao-geral-page/distorcao-visao-geral-page.component').then(
+        (m) => m.DistorcaoVisaoGeralPageComponent,
+      ),
+  },
+  {
+    // FE19 (sprint 6): usa dados fictícios até a BE17.
+    path: 'distorcao-idade-serie/analise-temporal',
+    loadComponent: () =>
+      import('./pages/distorcao-idade-serie/analise-temporal-page/distorcao-analise-temporal-page.component').then(
+        (m) => m.DistorcaoAnaliseTemporalPageComponent,
+      ),
+  },
+  {
+    // FE20 (sprint 6, condicionado à REQ08): comparação entre municípios, redes ou localizações.
+    path: 'distorcao-idade-serie/comparacao',
+    loadComponent: () =>
+      import('./pages/distorcao-idade-serie/comparacao-page/distorcao-comparacao-page.component').then(
+        (m) => m.DistorcaoComparacaoPageComponent,
+      ),
+  },
 ];

@@ -1,0 +1,58 @@
+/* Complementa o visual de `cobertura-anos` com uma lista de taxas por cartão. */
+.taxas-ano {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taxa-ano {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.taxa-ano__marca {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.taxa-ano__rotulo {
+  min-width: 0;
+  color: var(--sie-color-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.taxa-ano__valor {
+  color: #17213d;
+  font-size: 1rem;
+  font-weight: 900;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.taxa-ano--ausente .taxa-ano__valor {
+  color: var(--sie-color-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.taxa-ano__detalhe {
+  grid-column: 2 / -1;
+  color: var(--sie-color-muted);
+  font-size: 0.75rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

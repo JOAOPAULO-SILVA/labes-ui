@@ -39,6 +39,8 @@ export class ComparacaoGraficoComponent {
   readonly legenda = input<readonly ItemLegendaGrafico[]>(LEGENDA_COMPARACAO);
   readonly descricaoCarregando = input('Carregando dados da escola selecionada.');
   readonly titulo = input<string>(TEXTOS_COMPARACAO.tituloGrafico);
+  /** Altura do gráfico (CSS); o de barras da distorção (FE18) precisa de mais espaço. */
+  readonly altura = input('440px');
   readonly carregando = input(false);
   readonly mensagem = input<string | null>(null);
   readonly erro = input(false);

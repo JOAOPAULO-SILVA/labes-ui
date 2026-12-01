@@ -1,35 +1,53 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+
+/** Uma aba da navegação; cada aba é uma rota. */
+export interface AbaAnaliseTemporal {
+  rotulo: string;
+  rota: string;
+  /** Classe do PrimeIcons, ex.: `pi-building`. */
+  icone: string;
+  /** Ativa só na rota exata (use quando outra aba for sub-rota desta). */
+  exata?: boolean;
+}
 
 /**
  * Abas da análise temporal de infraestrutura (REQ07 §2.1): "Análise por Escola" (Frente 1)
  * e "Análise por Município" (Frente 2). Cada aba é uma rota; não há seleção mista.
  */
+export const ABAS_ANALISE_TEMPORAL_INFRAESTRUTURA: readonly AbaAnaliseTemporal[] = [
+  {
+    rotulo: 'Análise por Escola',
+    rota: '/indicadores/infraestrutura/analise-temporal',
+    icone: 'pi-building',
+    exata: true,
+  },
+  {
+    rotulo: 'Análise por Município',
+    rota: '/indicadores/infraestrutura/analise-temporal/municipio',
+    icone: 'pi-map-marker',
+  },
+];
+
+/** Abas de navegação entre visões; por padrão, as da análise temporal de infraestrutura. */
 @Component({
   selector: 'app-abas-analise-temporal',
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <nav class="abas" aria-label="Visões da análise temporal">
-      <a
-        class="abas__aba"
-        routerLink="/indicadores/infraestrutura/analise-temporal"
-        routerLinkActive="is-ativa"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-      >
-        <i class="pi pi-building" aria-hidden="true"></i>
-        Análise por Escola
-      </a>
-      <a
-        class="abas__aba"
-        routerLink="/indicadores/infraestrutura/analise-temporal/municipio"
-        routerLinkActive="is-ativa"
-        ariaCurrentWhenActive="page"
-      >
-        <i class="pi pi-map-marker" aria-hidden="true"></i>
-        Análise por Município
-      </a>
+    <nav class="abas" [attr.aria-label]="rotuloNavegacao()">
+      @for (aba of abas(); track aba.rota) {
+        <a
+          class="abas__aba"
+          [routerLink]="aba.rota"
+          routerLinkActive="is-ativa"
+          [routerLinkActiveOptions]="{ exact: aba.exata ?? false }"
+          ariaCurrentWhenActive="page"
+        >
+          <i [class]="'pi ' + aba.icone" aria-hidden="true"></i>
+          {{ aba.rotulo }}
+        </a>
+      }
     </nav>
   `,
   styles: `
@@ -38,7 +56,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     }
     .abas {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
       gap: 8px;
       padding: 6px;
       border: 1px solid #dce5ef;
@@ -80,4 +99,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AbasAnaliseTemporalComponent {}
+export class AbasAnaliseTemporalComponent {
+  readonly abas = input<readonly AbaAnaliseTemporal[]>(ABAS_ANALISE_TEMPORAL_INFRAESTRUTURA);
+  readonly rotuloNavegacao = input('Visões da análise temporal');
+}

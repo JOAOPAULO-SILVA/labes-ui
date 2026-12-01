@@ -38,6 +38,11 @@
   margin-top: 44px;
 }
 
+/* Quatro indicadores (FE17): duas colunas no desktop, para o texto não espremer. */
+.indicadores-grid--quatro {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .indicadores-card {
   position: relative;
   display: grid;

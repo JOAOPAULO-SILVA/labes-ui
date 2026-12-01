@@ -26,6 +26,11 @@ export class ComparacaoResumoComponent {
   readonly itensProntos = input<readonly ItemResumoComparacaoModel[] | null>(null);
   readonly avisoPronto = input<string | null>(null);
 
+  protected readonly iconesTendencia: Record<
+    NonNullable<ItemResumoComparacaoModel['tendencia']>,
+    string
+  > = { aumento: 'pi-arrow-up', reducao: 'pi-arrow-down', estavel: 'pi-minus' };
+
   protected readonly itens = computed(() => {
     const prontos = this.itensProntos();
     if (prontos) return prontos;

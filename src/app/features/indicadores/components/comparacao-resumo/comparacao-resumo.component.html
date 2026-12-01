@@ -21,7 +21,14 @@
           <strong class="resumo-card__valor">{{ item.valor }}</strong>
         }
         @if (item.descricao && !carregando()) {
-          <small>{{ item.descricao }}</small>
+          @if (item.tendencia) {
+            <small class="tendencia" [class]="'tendencia--' + item.tendencia">
+              <i [class]="'pi ' + iconesTendencia[item.tendencia]" aria-hidden="true"></i>
+              {{ item.descricao }}
+            </small>
+          } @else {
+            <small>{{ item.descricao }}</small>
+          }
         }
       </div>
     </article>
