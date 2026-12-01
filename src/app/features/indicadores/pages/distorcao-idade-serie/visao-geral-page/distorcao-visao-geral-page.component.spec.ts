@@ -59,6 +59,7 @@ const visao = (
     precisaoCasasDecimais: 1,
     avisos: [],
   },
+  ficticio: false,
 });
 
 interface Pagina {
@@ -205,6 +206,14 @@ describe('DistorcaoVisaoGeralPageComponent (FE18)', () => {
     expect(texto()).toContain(
       'Esta análise utiliza metodologia em caráter provisório e pendente de homologação.',
     );
+  });
+
+  it('dados fictícios: banner de prévia no topo', () => {
+    expect(el().querySelector('app-aviso-dados-ficticios')).toBeNull();
+    aplicarAbaetetuba();
+    responder({ ...visao(), ficticio: true });
+    expect(texto()).toContain('Prévia com dados fictícios.');
+    expect(texto()).not.toContain('Taxa oficial do INEP');
   });
 
   it('combinação sem registro: mensagem da REQ08, sem gráfico nem tabela', () => {

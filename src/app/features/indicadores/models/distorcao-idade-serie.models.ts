@@ -249,6 +249,8 @@ export interface VisaoGeralDistorcaoModel {
   taxas: TaxaIndicadorDistorcaoModel[];
   fonte: FonteDistorcaoModel;
   metodologia: MetodologiaDistorcaoModel;
+  /** Dados simulados (BE16 indisponível no ambiente); a tela precisa sinalizar. */
+  ficticio: boolean;
 }
 
 /** FE20: o que varia entre os itens comparados; o resto do recorte fica fixo. */

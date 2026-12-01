@@ -46,6 +46,7 @@ const visao = (
     precisaoCasasDecimais: 1,
     avisos: [],
   },
+  ficticio: false,
 });
 
 const SEM_REGISTRO: Taxa = { valor: null, estado: 'sem_registro' };
@@ -67,6 +68,11 @@ describe('visão geral da distorção idade-série (FE18)', () => {
       ['Anos finais (EF) · 2025', 'Sem dados', 'Não informado pelo INEP'],
       ['Médio (total) · 2025', 'Sem dados', 'Sem registro neste recorte'],
     ]);
+  });
+
+  it('com dados fictícios, o cartão nunca diz "Taxa oficial do INEP"', () => {
+    const cartoes = montarCartoesVisaoGeral({ ...visao(), ficticio: true });
+    expect(cartoes.map((c) => c.descricao)).toEqual(Array(4).fill('Valor simulado (prévia)'));
   });
 
   it('cartões vazios antes da consulta, com o ano padrão', () => {

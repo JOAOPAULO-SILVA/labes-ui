@@ -14,7 +14,11 @@ import {
   mapVisaoGeralDistorcaoResponseToModel,
 } from '../mappers/distorcao-idade-serie.mapper';
 import { mapComparacaoEscolaMunicipioErro } from '../mappers/infraestrutura.mapper';
-import { gerarFiltrosFicticios, gerarSerieFicticia } from '../mocks/distorcao-idade-serie.mock';
+import {
+  gerarFiltrosFicticios,
+  gerarSerieFicticia,
+  gerarVisaoGeralFicticia,
+} from '../mocks/distorcao-idade-serie.mock';
 import {
   FiltrosDistorcaoResponseDto,
   ParametrosSerieDistorcaoDto,
@@ -45,6 +49,17 @@ export const LATENCIA_DADOS_FICTICIOS_MS = new InjectionToken<number>(
  */
 const DADOS_FICTICIOS = true;
 
+/**
+ * FE18: a BE16 existe no labes-api, mas não está publicada na API deste fork. Com `true`
+ * (padrão), a Visão geral usa dados fictícios no formato da BE16, com o aviso de prévia na
+ * tela. Quando a API publicada tiver a BE16, troque o padrão para `false`: a tela passa a
+ * consumir o cliente gerado em `core/api`, sem outra mudança.
+ */
+export const VISAO_GERAL_DISTORCAO_FICTICIA = new InjectionToken<boolean>(
+  'VISAO_GERAL_DISTORCAO_FICTICIA',
+  { providedIn: 'root', factory: () => true },
+);
+
 const MENSAGEM_RECORTE_INVALIDO =
   'Recorte inválido. Selecione um intervalo de pelo menos dois anos e filtros disponíveis.';
 
@@ -54,6 +69,7 @@ export class DistorcaoIdadeSerieFacade {
   private readonly latencia = inject(LATENCIA_DADOS_FICTICIOS_MS);
   private readonly http = inject(HttpClient);
   private readonly apiConfig = inject(ApiConfiguration);
+  private readonly visaoGeralFicticia = inject(VISAO_GERAL_DISTORCAO_FICTICIA);
 
   /** Municípios, anos, dependências, localizações e indicadores disponíveis. */
   listarFiltros(): Observable<CatalogoDistorcaoModel> {
@@ -111,10 +127,11 @@ export class DistorcaoIdadeSerieFacade {
   }
 
   /**
-   * FE18: catálogo oficial da BE16 (`GET /distorcao-idade-serie/filtros`). A análise
-   * temporal e a comparativa continuam no catálogo fictício até a BE17.
+   * FE18: catálogo da BE16 (`GET /distorcao-idade-serie/filtros`), ou o fictício enquanto
+   * `VISAO_GERAL_DISTORCAO_FICTICIA` estiver ligado.
    */
   listarFiltrosVisaoGeral(): Observable<CatalogoDistorcaoModel> {
+    if (this.visaoGeralFicticia) return this.listarFiltros();
     return getFiltrosTdiDistorcaoIdadeSerieFiltrosGet(this.http, this.apiConfig.rootUrl).pipe(
       map((resposta) => mapFiltrosDistorcaoResponseToModel(resposta.body, false)),
       catchError((erro: unknown) => throwError(() => mapErroVisaoGeralDistorcao(erro))),
@@ -129,6 +146,14 @@ export class DistorcaoIdadeSerieFacade {
     coMunicipio: number,
     recorte: RecorteVisaoGeralDistorcaoModel,
   ): Observable<VisaoGeralDistorcaoModel> {
+    if (this.visaoGeralFicticia) {
+      return this.simular(() =>
+        gerarVisaoGeralFicticia(coMunicipio, recorte.ano, recorte.dependencia, recorte.localizacao),
+      ).pipe(
+        map((dto) => mapVisaoGeralDistorcaoResponseToModel(dto, true)),
+        catchError((erro: unknown) => throwError(() => mapErroVisaoGeralDistorcao(erro))),
+      );
+    }
     return getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet(
       this.http,
       this.apiConfig.rootUrl,

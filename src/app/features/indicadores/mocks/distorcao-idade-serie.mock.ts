@@ -15,6 +15,9 @@
  */
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { IndicadorTdi } from '../../../core/api/models/indicador-tdi';
+import { TaxaTdi } from '../../../core/api/models/taxa-tdi';
+import { VisaoGeralTdiResponse } from '../../../core/api/models/visao-geral-tdi-response';
 import {
   ANOS_DISTORCAO_PADRAO,
   CATALOGO_INDICADORES_DISTORCAO,
@@ -289,6 +292,66 @@ export function gerarSerieFicticia(
       series,
       fonte: FONTE_FICTICIA,
       metodologia: METODOLOGIA_FICTICIA,
+    },
+  };
+}
+
+/**
+ * `GET /distorcao-idade-serie/municipios/{co}` (BE16) simulado, para testar o FE18 enquanto
+ * a BE16 não está publicada. Usa as mesmas regras e taxas da série fictícia, então o mesmo
+ * recorte mostra os mesmos valores na Visão geral e na Análise temporal.
+ */
+export function gerarVisaoGeralFicticia(
+  coMunicipio: number,
+  ano: number | null,
+  dependencia: DependenciaDistorcao,
+  localizacao: LocalizacaoDistorcao,
+): VisaoGeralTdiResponse {
+  const municipio = MUNICIPIOS_SIE.find((m) => m.co_municipio === coMunicipio);
+  if (!municipio) {
+    throw erroHttp(404, 'not_found', 'Município não encontrado no recorte do SIE.');
+  }
+  const exercicio = ano ?? ANOS_DISTORCAO_PADRAO[ANOS_DISTORCAO_PADRAO.length - 1];
+  if (!ANOS_DISTORCAO_PADRAO.includes(exercicio)) {
+    throw erroHttp(422, 'validation_error', 'Ano não carregado.');
+  }
+  const taxas: TaxaTdi[] = CATALOGO_INDICADORES_DISTORCAO.map((i) => {
+    const estado = estadoFixo(coMunicipio, dependencia, localizacao, i.chave, exercicio);
+    const indicador = i.chave as IndicadorTdi;
+    if (estado) {
+      return {
+        indicador,
+        estado,
+        taxa_percentual: null,
+        valor_original: estado === 'nao_informado' ? '--' : null,
+        proveniencia: null,
+      };
+    }
+    const taxa = taxaFicticia(coMunicipio, dependencia, localizacao, i.chave, exercicio);
+    return {
+      indicador,
+      estado: 'disponivel',
+      taxa_percentual: taxa,
+      valor_original: String(taxa),
+      proveniencia: null,
+    };
+  });
+  return {
+    descricao: 'visao_geral_distorcao_idade_serie_municipio',
+    data: {
+      municipio,
+      filtros: {
+        ano: exercicio,
+        dependencia,
+        localizacao,
+        indicadores: CATALOGO_INDICADORES_DISTORCAO.map((i) => i.chave as IndicadorTdi),
+      },
+      taxas,
+      fonte: { ...FONTE_FICTICIA, url: '' },
+      metodologia: {
+        ...METODOLOGIA_FICTICIA,
+        versao: 'distorcao-idade-serie-v1-provisoria',
+      },
     },
   };
 }

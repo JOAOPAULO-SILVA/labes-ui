@@ -186,6 +186,7 @@ export function mapSerieTemporalDistorcaoResponseToModel(
  */
 export function mapVisaoGeralDistorcaoResponseToModel(
   dto: VisaoGeralTdiResponse,
+  ficticio = false,
 ): VisaoGeralDistorcaoModel {
   const d = dto.data;
   const porChave = new Map(d.taxas.map((t) => [t.indicador as string, t]));
@@ -200,6 +201,7 @@ export function mapVisaoGeralDistorcaoResponseToModel(
     })),
     fonte: mapFonteDistorcao(d.fonte),
     metodologia: mapMetodologiaDistorcao(d.metodologia),
+    ficticio,
   };
 }
 

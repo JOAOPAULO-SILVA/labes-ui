@@ -2,6 +2,10 @@
   <app-abas-analise-temporal [abas]="abas" [rotuloNavegacao]="rotuloNavegacao" />
   <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
 
+  @if (ficticio()) {
+    <app-aviso-dados-ficticios />
+  }
+
   <app-filtros-analise
     [campos]="camposVisaoGeral"
     [acoes]="acoesVisaoGeral"

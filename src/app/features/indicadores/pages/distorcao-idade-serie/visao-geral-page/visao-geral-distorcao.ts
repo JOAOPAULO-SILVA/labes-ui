@@ -33,6 +33,7 @@ export const TEXTOS_VISAO_GERAL_DISTORCAO = {
   semDados: 'Sem dados',
   eixoX: 'Taxa de distorção',
   taxaOficial: 'Taxa oficial do INEP',
+  taxaSimulada: 'Valor simulado (prévia)',
   dicaGrafico: 'Passe o cursor sobre as barras do gráfico para ver a taxa e o recorte.',
   dicaGraficoToque: 'Toque nas barras do gráfico para ver a taxa e o recorte.',
   resumo: {
@@ -114,7 +115,11 @@ export function montarCartoesVisaoGeral(
     return {
       titulo: `${taxa.indicador.rotuloCurto} · ${visao.ano}`,
       valor,
-      descricao: detalhe ?? TEXTOS_VISAO_GERAL_DISTORCAO.taxaOficial,
+      descricao:
+        detalhe ??
+        (visao.ficticio
+          ? TEXTOS_VISAO_GERAL_DISTORCAO.taxaSimulada
+          : TEXTOS_VISAO_GERAL_DISTORCAO.taxaOficial),
       icone: 'pi-chart-bar',
     };
   });

@@ -14,6 +14,7 @@ import { ErroComparacaoMunicipioModel } from '../models/infraestrutura.models';
 import {
   DistorcaoIdadeSerieFacade,
   LATENCIA_DADOS_FICTICIOS_MS,
+  VISAO_GERAL_DISTORCAO_FICTICIA,
 } from './distorcao-idade-serie.facade';
 
 const BELEM = 1501402;
@@ -185,7 +186,11 @@ describe('DistorcaoIdadeSerieFacade (BE16 — visão geral, FE18)', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: VISAO_GERAL_DISTORCAO_FICTICIA, useValue: false },
+      ],
     });
     TestBed.inject(ApiConfiguration).rootUrl = ROOT;
     facade = TestBed.inject(DistorcaoIdadeSerieFacade);
@@ -337,5 +342,95 @@ describe('DistorcaoIdadeSerieFacade (BE16 — visão geral, FE18)', () => {
     const req = http.expectOne((r) => r.url.endsWith(`/municipios/${ABAETETUBA}`));
     inscricao.unsubscribe();
     expect(req.cancelled).toBe(true);
+  });
+});
+
+describe('DistorcaoIdadeSerieFacade (FE18 com dados fictícios, padrão sem a BE16)', () => {
+  let facade: DistorcaoIdadeSerieFacade;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LATENCIA_DADOS_FICTICIOS_MS, useValue: 0 },
+      ],
+    });
+    facade = TestBed.inject(DistorcaoIdadeSerieFacade);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('não chama a API e marca catálogo e visão como fictícios', async () => {
+    const catalogo = await firstValueFrom(facade.listarFiltrosVisaoGeral());
+    expect(catalogo.ficticio).toBe(true);
+    expect(catalogo.municipios).toHaveLength(22);
+
+    const visao = await firstValueFrom(
+      facade.obterVisaoGeral(ABAETETUBA, { ano: null, dependencia: 'Total', localizacao: 'Total' }),
+    );
+    expect(visao.ficticio).toBe(true);
+    expect(visao.ano).toBe(2025);
+    expect(visao.taxas).toHaveLength(17);
+  });
+
+  it('usa as mesmas taxas da análise temporal fictícia para o mesmo recorte', async () => {
+    const visao = await firstValueFrom(
+      facade.obterVisaoGeral(ABAETETUBA, {
+        ano: 2024,
+        dependencia: 'Pública',
+        localizacao: 'Urbana',
+      }),
+    );
+    const serie = await firstValueFrom(
+      facade.obterSerieTemporal(
+        ABAETETUBA,
+        recorte({ anoInicio: 2023, anoFim: 2024, dependencia: 'Pública', localizacao: 'Urbana' }),
+      ),
+    );
+    const ponto2024 = serie.series
+      .find((s) => s.indicador.chave === 'fundamental_total')!
+      .pontos.find((p) => p.ano === 2024)!;
+    const taxa = visao.taxas.find((t) => t.indicador.chave === 'fundamental_total')!;
+    expect(taxa.valor).toBe(ponto2024.valor);
+  });
+
+  it('exercita os estados: zero, não informado e sem registro', async () => {
+    const privada = await firstValueFrom(
+      facade.obterVisaoGeral(ABAETETUBA, {
+        ano: 2025,
+        dependencia: 'Privada',
+        localizacao: 'Total',
+      }),
+    );
+    const t = (chave: string) => privada.taxas.find((x) => x.indicador.chave === chave)!;
+    expect([t('fundamental_1_ano').valor, t('fundamental_1_ano').estado]).toEqual([
+      0,
+      'disponivel',
+    ]);
+    expect(t('medio_4_serie').estado).toBe('nao_informado');
+
+    const federalRural = await firstValueFrom(
+      facade.obterVisaoGeral(ABAETETUBA, {
+        ano: 2025,
+        dependencia: 'Federal',
+        localizacao: 'Rural',
+      }),
+    );
+    expect(federalRural.taxas.every((x) => x.estado === 'sem_registro')).toBe(true);
+  });
+
+  it('município fora do recorte vira o 404 da REQ08', async () => {
+    const erro = await erroDe(
+      firstValueFrom(
+        facade.obterVisaoGeral(9999999, { ano: 2025, dependencia: 'Total', localizacao: 'Total' }),
+      ),
+    );
+    expect(erro).toEqual({
+      codigo: 'not_found',
+      mensagem: 'Município ou recorte não encontrado na base de Distorção Idade-Série.',
+    });
   });
 });

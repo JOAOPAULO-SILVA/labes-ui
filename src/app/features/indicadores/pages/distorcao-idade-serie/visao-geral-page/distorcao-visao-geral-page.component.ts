@@ -15,6 +15,7 @@ import { AppButtonComponent } from '../../../../../shared/ui/button/app-button.c
 import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
 import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
+import { AvisoDadosFicticiosComponent } from '../../../components/aviso-dados-ficticios/aviso-dados-ficticios.component';
 import { ComparacaoGraficoComponent } from '../../../components/comparacao-grafico/comparacao-grafico.component';
 import { ComparacaoResumoComponent } from '../../../components/comparacao-resumo/comparacao-resumo.component';
 import { FiltrosAnaliseComponent } from '../../../components/filtros-analise/filtros-analise.component';
@@ -90,6 +91,7 @@ const ERROS_RECUPERAVEIS = new Set([
     AppButtonComponent,
     AppSelectComponent,
     AbasAnaliseTemporalComponent,
+    AvisoDadosFicticiosComponent,
     ComparacaoGraficoComponent,
     ComparacaoResumoComponent,
     FiltrosAnaliseComponent,
@@ -164,6 +166,10 @@ export class DistorcaoVisaoGeralPageComponent implements OnInit {
     return e.tipo === 'sucesso' ? e.visao : null;
   });
   protected readonly carregando = computed(() => this.estado().tipo === 'carregando');
+  /** Valores simulados nunca aparecem como oficiais (REQ08 §2.2). */
+  protected readonly ficticio = computed(
+    () => !!this.catalogo()?.ficticio || !!this.visao()?.ficticio,
+  );
   private readonly casas = computed(
     () => this.visao()?.metodologia.precisaoCasasDecimais ?? PRECISAO_PADRAO_DISTORCAO,
   );
