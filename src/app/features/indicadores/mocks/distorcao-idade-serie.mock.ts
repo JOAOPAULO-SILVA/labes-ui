@@ -1,7 +1,8 @@
 /**
- * Dados FICTÍCIOS da distorção idade-série, no formato da proposta de contrato
- * (`docs/contratos/distorcao-idade-serie.md`). Servem só para construir e testar as telas
- * enquanto a BE16/BE17 não existem; a tela sempre avisa que os valores são simulados.
+ * Dados FICTÍCIOS da distorção idade-série, no formato exato da BE16/BE17 (tipos gerados do
+ * OpenAPI em `core/api`). Cada função simula uma rota e recebe os mesmos parâmetros da função
+ * gerada, então a facade troca a API pelos dados fictícios sem mudar mais nada. Servem para
+ * os ambientes cuja API ainda não publica a BE16/BE17; a tela sempre avisa que são simulados.
  *
  * Municípios e códigos IBGE são os reais do SIE; as taxas são inventadas de forma
  * determinística (o mesmo recorte devolve sempre os mesmos valores). Regras fixas para
@@ -11,36 +12,35 @@
  * - 4ª série do Ensino Médio fora das redes Federal e Estadual: `nao_informado` ("--");
  * - Abaetetuba (1500107), Ensino Médio em 2023: `nao_informado` (lacuna no meio da série);
  * - 1º ano do Fundamental nas redes Federal e Privada: 0,0 (zero real, não ausência).
- * Também simula os erros da API: município fora do recorte (404) e recorte inválido (422).
+ * Também simula os erros da API, com o corpo `{ code, message }` da BE16/BE17: município fora
+ * do recorte (404) e recorte inválido (422, nas mesmas validações do back).
  */
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { GetSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Params as ParametrosSerieTemporalTdi } from '../../../core/api/fn/distorcao-idade-serie/get-serie-temporal-tdi-distorcao-idade-serie-municipios-co-municipio-serie-temporal-get';
+import { GetVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet$Params as ParametrosVisaoGeralTdi } from '../../../core/api/fn/distorcao-idade-serie/get-visao-geral-tdi-distorcao-idade-serie-municipios-co-municipio-get';
+import { DependenciaTdi } from '../../../core/api/models/dependencia-tdi';
+import { ErroTdiResponse } from '../../../core/api/models/erro-tdi-response';
+import { FiltrosTdiResponse } from '../../../core/api/models/filtros-tdi-response';
+import { FonteTdi } from '../../../core/api/models/fonte-tdi';
 import { IndicadorTdi } from '../../../core/api/models/indicador-tdi';
+import { LocalizacaoTdi } from '../../../core/api/models/localizacao-tdi';
+import { MetodologiaTdi } from '../../../core/api/models/metodologia-tdi';
+import { MunicipioTdi } from '../../../core/api/models/municipio-tdi';
+import { SerieTemporalTdiResponse } from '../../../core/api/models/serie-temporal-tdi-response';
 import { TaxaTdi } from '../../../core/api/models/taxa-tdi';
 import { VisaoGeralTdiResponse } from '../../../core/api/models/visao-geral-tdi-response';
 import {
   ANOS_DISTORCAO_PADRAO,
   CATALOGO_INDICADORES_DISTORCAO,
   DEPENDENCIAS_DISTORCAO,
-  DependenciaDistorcao,
   LOCALIZACOES_DISTORCAO,
-  LocalizacaoDistorcao,
+  infoIndicadorDistorcao,
 } from '../models/distorcao-idade-serie.models';
-import {
-  EstadoTaxaDistorcaoDto,
-  FiltrosDistorcaoResponseDto,
-  FonteDistorcaoDto,
-  MetodologiaDistorcaoDto,
-  MunicipioDistorcaoDto,
-  ParametrosSerieDistorcaoDto,
-  PontoDistorcaoDto,
-  SerieTemporalDistorcaoResponseDto,
-  VariacaoDistorcaoDto,
-} from '../models/distorcao-idade-serie.api';
 import { diferencaEmPontos } from '../utils/distorcao-idade-serie';
 
 /** Os 22 municípios do SIE (`public/assets/geojson/municipios_pibid.geojson`). */
-export const MUNICIPIOS_SIE: readonly MunicipioDistorcaoDto[] = [
+export const MUNICIPIOS_SIE: readonly MunicipioTdi[] = [
   { co_municipio: 1500107, no_municipio: 'Abaetetuba' },
   { co_municipio: 1500206, no_municipio: 'Acará' },
   { co_municipio: 1500602, no_municipio: 'Altamira' },
@@ -65,15 +65,16 @@ export const MUNICIPIOS_SIE: readonly MunicipioDistorcaoDto[] = [
   { co_municipio: 1508100, no_municipio: 'Tucuruí' },
 ];
 
-export const FONTE_FICTICIA: FonteDistorcaoDto = {
-  nome: 'Dados fictícios no formato da proposta de contrato (BE16/BE17) — não são taxas do INEP',
-  url: null,
+/** Sem URL: a BE16/BE17 sempre manda texto, e o mapper trata o vazio como "sem link". */
+export const FONTE_FICTICIA: FonteTdi = {
+  nome: 'Dados fictícios no formato da BE16/BE17 — não são taxas do INEP',
+  url: '',
   anos_referencia: [...ANOS_DISTORCAO_PADRAO],
   data_carga: null,
 };
 
-export const METODOLOGIA_FICTICIA: MetodologiaDistorcaoDto = {
-  versao: 'distorcao-idade-serie-v0-ficticia',
+export const METODOLOGIA_FICTICIA: MetodologiaTdi = {
+  versao: 'distorcao-idade-serie-v1-provisoria',
   homologada: false,
   definicao:
     'Percentual de alunos com idade dois anos ou mais acima da recomendada para a série que cursam.',
@@ -82,9 +83,11 @@ export const METODOLOGIA_FICTICIA: MetodologiaDistorcaoDto = {
 };
 
 const ABAETETUBA = 1500107;
+const PRIMEIRO_ANO = ANOS_DISTORCAO_PADRAO[0];
+const ULTIMO_ANO = ANOS_DISTORCAO_PADRAO[ANOS_DISTORCAO_PADRAO.length - 1];
 
 /** Taxa de referência de cada medida (valores inventados, só para dar forma às séries). */
-const BASE_INDICADOR: Readonly<Record<string, number>> = {
+const BASE_INDICADOR: Readonly<Record<IndicadorTdi, number>> = {
   fundamental_total: 22,
   fundamental_anos_iniciais: 13,
   fundamental_anos_finais: 31,
@@ -104,7 +107,7 @@ const BASE_INDICADOR: Readonly<Record<string, number>> = {
   medio_4_serie: 22,
 };
 
-const FATOR_DEPENDENCIA: Readonly<Record<DependenciaDistorcao, number>> = {
+const FATOR_DEPENDENCIA: Readonly<Record<DependenciaTdi, number>> = {
   Total: 1,
   Pública: 1.08,
   Federal: 0.3,
@@ -113,7 +116,7 @@ const FATOR_DEPENDENCIA: Readonly<Record<DependenciaDistorcao, number>> = {
   Privada: 0.25,
 };
 
-const FATOR_LOCALIZACAO: Readonly<Record<LocalizacaoDistorcao, number>> = {
+const FATOR_LOCALIZACAO: Readonly<Record<LocalizacaoTdi, number>> = {
   Total: 1,
   Urbana: 0.9,
   Rural: 1.3,
@@ -129,17 +132,38 @@ function aleatorio(semente: string): number {
   return (h >>> 0) / 0x100000000;
 }
 
-function erroHttp(status: number, code: string, message: string): HttpErrorResponse {
-  return new HttpErrorResponse({ status, statusText: code, error: { code, message } });
+function erroHttp(status: number, code: ErroTdiResponse['code'], message: string) {
+  const error: ErroTdiResponse = { code, message };
+  return new HttpErrorResponse({ status, statusText: code, error });
+}
+
+const recorteInvalido = (message: string) => erroHttp(422, 'validation_error', message);
+
+function buscarMunicipio(coMunicipio: number): MunicipioTdi {
+  const municipio = MUNICIPIOS_SIE.find((m) => m.co_municipio === coMunicipio);
+  if (!municipio) {
+    throw erroHttp(404, 'not_found', 'Município não encontrado no recorte do SIE.');
+  }
+  return municipio;
+}
+
+/** Campo da planilha do INEP (ex.: `FUN_AF_CAT_0`, `MED_02_CAT_0`), como no catálogo da BE16. */
+function campoInep(chave: IndicadorTdi): string {
+  const prefixo = chave.startsWith('medio') ? 'MED' : 'FUN';
+  const serie = /_(\d)_/.exec(chave)?.[1];
+  if (serie) return `${prefixo}_0${serie}_CAT_0`;
+  if (chave === 'fundamental_anos_iniciais') return 'FUN_AI_CAT_0';
+  if (chave === 'fundamental_anos_finais') return 'FUN_AF_CAT_0';
+  return `${prefixo}_CAT_0`;
 }
 
 function estadoFixo(
   coMunicipio: number,
-  dependencia: DependenciaDistorcao,
-  localizacao: LocalizacaoDistorcao,
-  indicador: string,
+  dependencia: DependenciaTdi,
+  localizacao: LocalizacaoTdi,
+  indicador: IndicadorTdi,
   ano: number,
-): EstadoTaxaDistorcaoDto | null {
+): Exclude<TaxaTdi['estado'], 'disponivel'> | null {
   const medio = indicador.startsWith('medio');
   if (dependencia === 'Federal' && localizacao === 'Rural') return 'sem_registro';
   if (dependencia === 'Municipal' && medio) return 'sem_registro';
@@ -150,11 +174,11 @@ function estadoFixo(
   return null;
 }
 
-function taxaFicticia(
+function valorFicticio(
   coMunicipio: number,
-  dependencia: DependenciaDistorcao,
-  localizacao: LocalizacaoDistorcao,
-  indicador: string,
+  dependencia: DependenciaTdi,
+  localizacao: LocalizacaoTdi,
+  indicador: IndicadorTdi,
   ano: number,
 ): number {
   if (
@@ -167,11 +191,11 @@ function taxaFicticia(
   // Em ~1 de cada 5 municípios a distorção sobe com o tempo, para exercitar "aumento".
   const sobe = aleatorio(`${coMunicipio}|${dependencia}|sentido`) < 0.2;
   const ritmo = 0.4 + aleatorio(`${coMunicipio}|${dependencia}|ritmo`) * 1.4;
-  const tendencia = (sobe ? 1 : -1) * ritmo * (ano - ANOS_DISTORCAO_PADRAO[0]);
+  const tendencia = (sobe ? 1 : -1) * ritmo * (ano - PRIMEIRO_ANO);
   const ruido =
     (aleatorio(`${coMunicipio}|${dependencia}|${localizacao}|${indicador}|${ano}`) - 0.5) * 2.4;
   const valor =
-    (BASE_INDICADOR[indicador] ?? 20) *
+    BASE_INDICADOR[indicador] *
       fatorMunicipio *
       FATOR_DEPENDENCIA[dependencia] *
       FATOR_LOCALIZACAO[localizacao] +
@@ -180,33 +204,42 @@ function taxaFicticia(
   return Math.round(Math.min(90, Math.max(0.5, valor)) * 10) / 10;
 }
 
-function variacaoDosExtremos(pontos: readonly PontoDistorcaoDto[]): VariacaoDistorcaoDto {
-  const inicial = pontos[0];
-  const final = pontos[pontos.length - 1];
-  const temInicial = inicial.taxa_percentual !== null;
-  const temFinal = final.taxa_percentual !== null;
-  const motivo =
-    temInicial && temFinal
-      ? null
-      : !temInicial && !temFinal
-        ? 'ambas_indisponiveis'
-        : temInicial
-          ? 'taxa_final_indisponivel'
-          : 'taxa_inicial_indisponivel';
+/** Taxa de uma medida num ano, como a BE16/BE17 devolve (sem proveniência). */
+function taxaFicticia(
+  coMunicipio: number,
+  dependencia: DependenciaTdi,
+  localizacao: LocalizacaoTdi,
+  indicador: IndicadorTdi,
+  ano: number,
+): TaxaTdi {
+  const estado = estadoFixo(coMunicipio, dependencia, localizacao, indicador, ano);
+  if (estado) {
+    return {
+      indicador,
+      estado,
+      taxa_percentual: null,
+      valor_original: estado === 'nao_informado' ? '--' : null,
+      proveniencia: null,
+    };
+  }
+  const taxa = valorFicticio(coMunicipio, dependencia, localizacao, indicador, ano);
   return {
-    ano_inicial: inicial.ano,
-    taxa_inicial: inicial.taxa_percentual,
-    ano_final: final.ano,
-    taxa_final: final.taxa_percentual,
-    pontos_percentuais:
-      motivo === null ? diferencaEmPontos(final.taxa_percentual!, inicial.taxa_percentual!) : null,
-    situacao: motivo === null ? 'calculada' : 'indisponivel',
-    motivo,
+    indicador,
+    estado: 'disponivel',
+    taxa_percentual: taxa,
+    valor_original: String(taxa),
+    proveniencia: null,
   };
 }
 
-/** `GET /distorcao-idade-serie/filtros` simulado. */
-export function gerarFiltrosFicticios(): FiltrosDistorcaoResponseDto {
+const dependenciaValida = (valor: string): valor is DependenciaTdi =>
+  (DEPENDENCIAS_DISTORCAO as readonly string[]).includes(valor);
+
+const localizacaoValida = (valor: string): valor is LocalizacaoTdi =>
+  (LOCALIZACOES_DISTORCAO as readonly string[]).includes(valor);
+
+/** `GET /distorcao-idade-serie/filtros` (BE16) simulado. */
+export function gerarFiltrosFicticios(): FiltrosTdiResponse {
   return {
     descricao: 'filtros_distorcao_idade_serie',
     data: {
@@ -220,6 +253,7 @@ export function gerarFiltrosFicticios(): FiltrosDistorcaoResponseDto {
         etapa: i.etapa,
         nivel: i.nivel,
         ordem: ordem + 1,
+        campo_inep: campoInep(i.chave),
       })),
       fonte: FONTE_FICTICIA,
     },
@@ -227,59 +261,42 @@ export function gerarFiltrosFicticios(): FiltrosDistorcaoResponseDto {
 }
 
 /**
- * `GET /distorcao-idade-serie/municipios/{co}/serie` simulado. Lança `HttpErrorResponse`
- * como a API: 404 para município fora do recorte, 422 para recorte inválido.
+ * `GET /distorcao-idade-serie/municipios/{co}/serie-temporal` (BE17) simulado: uma série
+ * (etapa + série) por consulta, um ponto por ano do intervalo. Lança `HttpErrorResponse` com
+ * as mesmas validações e na mesma ordem do back: 422 para recorte inválido, depois 404.
  */
-export function gerarSerieFicticia(
-  p: ParametrosSerieDistorcaoDto,
-): SerieTemporalDistorcaoResponseDto {
-  const municipio = MUNICIPIOS_SIE.find((m) => m.co_municipio === p.co_municipio);
-  if (!municipio) {
-    throw erroHttp(404, 'not_found', 'Município não encontrado no recorte do SIE.');
+export function gerarSerieFicticia(p: ParametrosSerieTemporalTdi): SerieTemporalTdiResponse {
+  const dependencia = p.dependencia ?? 'Total';
+  const localizacao = p.localizacao ?? 'Total';
+  if (!ANOS_DISTORCAO_PADRAO.includes(p.ano_inicio) || !ANOS_DISTORCAO_PADRAO.includes(p.ano_fim)) {
+    throw recorteInvalido(`Os anos devem estar entre ${PRIMEIRO_ANO} e ${ULTIMO_ANO}.`);
   }
-  const primeiroAno = ANOS_DISTORCAO_PADRAO[0];
-  const ultimoAno = ANOS_DISTORCAO_PADRAO[ANOS_DISTORCAO_PADRAO.length - 1];
-  const dependencia = p.dependencia as DependenciaDistorcao;
-  const localizacao = p.localizacao as LocalizacaoDistorcao;
-  const chaves = new Set(p.indicadores);
-  const indicadores = CATALOGO_INDICADORES_DISTORCAO.filter((i) => chaves.has(i.chave));
-  if (
-    p.ano_inicio >= p.ano_fim ||
-    p.ano_inicio < primeiroAno ||
-    p.ano_fim > ultimoAno ||
-    !DEPENDENCIAS_DISTORCAO.includes(dependencia) ||
-    !LOCALIZACOES_DISTORCAO.includes(localizacao) ||
-    indicadores.length === 0 ||
-    indicadores.length !== p.indicadores.length
-  ) {
-    throw erroHttp(422, 'validation_error', 'Recorte inválido.');
+  if (p.ano_inicio >= p.ano_fim) {
+    throw recorteInvalido('O período deve conter pelo menos dois anos inclusivos.');
   }
+  if (!dependenciaValida(dependencia) || !localizacaoValida(localizacao)) {
+    throw recorteInvalido('Dependência administrativa ou localização inválida.');
+  }
+  const indicador = infoIndicadorDistorcao(p.serie);
+  if (!indicador) throw recorteInvalido('Série não pertence ao catálogo TDI.');
+  if (indicador.etapa !== p.etapa) {
+    throw recorteInvalido('A série selecionada não pertence à etapa informada.');
+  }
+  const municipio = buscarMunicipio(p.co_municipio);
 
-  const anos: number[] = [];
-  for (let ano = p.ano_inicio; ano <= p.ano_fim; ano++) anos.push(ano);
-
-  const series = indicadores.map((indicador) => {
-    const pontos: PontoDistorcaoDto[] = anos.map((ano) => {
-      const estado = estadoFixo(p.co_municipio, dependencia, localizacao, indicador.chave, ano);
-      return estado
-        ? { ano, taxa_percentual: null, estado }
-        : {
-            ano,
-            taxa_percentual: taxaFicticia(
-              p.co_municipio,
-              dependencia,
-              localizacao,
-              indicador.chave,
-              ano,
-            ),
-            estado: 'disponivel',
-          };
+  const serie: SerieTemporalTdiResponse['data']['serie'] = [];
+  for (let ano = p.ano_inicio; ano <= p.ano_fim; ano++) {
+    serie.push({
+      ano,
+      taxa: taxaFicticia(p.co_municipio, dependencia, localizacao, indicador.chave, ano),
     });
-    return { indicador: indicador.chave, pontos, variacao: variacaoDosExtremos(pontos) };
-  });
+  }
+  const inicial = serie[0].taxa.taxa_percentual;
+  const final = serie[serie.length - 1].taxa.taxa_percentual;
+  const calculada = inicial !== null && final !== null;
 
   return {
-    descricao: 'analise_temporal_distorcao_idade_serie_municipio',
+    descricao: 'serie_temporal_distorcao_idade_serie_municipio',
     data: {
       municipio,
       filtros: {
@@ -287,9 +304,16 @@ export function gerarSerieFicticia(
         ano_fim: p.ano_fim,
         dependencia,
         localizacao,
-        indicadores: indicadores.map((i) => i.chave),
+        etapa: indicador.etapa,
+        serie: indicador.chave,
       },
-      series,
+      serie,
+      variacao: {
+        ano_inicio: p.ano_inicio,
+        ano_fim: p.ano_fim,
+        estado: calculada ? 'disponivel' : 'indisponivel',
+        pontos_percentuais: calculada ? diferencaEmPontos(final, inicial) : null,
+      },
       fonte: FONTE_FICTICIA,
       metodologia: METODOLOGIA_FICTICIA,
     },
@@ -297,61 +321,38 @@ export function gerarSerieFicticia(
 }
 
 /**
- * `GET /distorcao-idade-serie/municipios/{co}` (BE16) simulado, para testar o FE18 enquanto
- * a BE16 não está publicada. Usa as mesmas regras e taxas da série fictícia, então o mesmo
- * recorte mostra os mesmos valores na Visão geral e na Análise temporal.
+ * `GET /distorcao-idade-serie/municipios/{co}` (BE16) simulado. Usa as mesmas regras e taxas
+ * da série fictícia, então o mesmo recorte mostra os mesmos valores na Visão geral e na
+ * Análise temporal. Sem `ano`, usa o último exercício, como a API.
  */
-export function gerarVisaoGeralFicticia(
-  coMunicipio: number,
-  ano: number | null,
-  dependencia: DependenciaDistorcao,
-  localizacao: LocalizacaoDistorcao,
-): VisaoGeralTdiResponse {
-  const municipio = MUNICIPIOS_SIE.find((m) => m.co_municipio === coMunicipio);
-  if (!municipio) {
-    throw erroHttp(404, 'not_found', 'Município não encontrado no recorte do SIE.');
+export function gerarVisaoGeralFicticia(p: ParametrosVisaoGeralTdi): VisaoGeralTdiResponse {
+  const ano = p.ano ?? ULTIMO_ANO;
+  const dependencia = p.dependencia ?? 'Total';
+  const localizacao = p.localizacao ?? 'Total';
+  if (!ANOS_DISTORCAO_PADRAO.includes(ano)) {
+    throw recorteInvalido('Ano não carregado.');
   }
-  const exercicio = ano ?? ANOS_DISTORCAO_PADRAO[ANOS_DISTORCAO_PADRAO.length - 1];
-  if (!ANOS_DISTORCAO_PADRAO.includes(exercicio)) {
-    throw erroHttp(422, 'validation_error', 'Ano não carregado.');
-  }
-  const taxas: TaxaTdi[] = CATALOGO_INDICADORES_DISTORCAO.map((i) => {
-    const estado = estadoFixo(coMunicipio, dependencia, localizacao, i.chave, exercicio);
-    const indicador = i.chave as IndicadorTdi;
-    if (estado) {
-      return {
-        indicador,
-        estado,
-        taxa_percentual: null,
-        valor_original: estado === 'nao_informado' ? '--' : null,
-        proveniencia: null,
-      };
-    }
-    const taxa = taxaFicticia(coMunicipio, dependencia, localizacao, i.chave, exercicio);
-    return {
-      indicador,
-      estado: 'disponivel',
-      taxa_percentual: taxa,
-      valor_original: String(taxa),
-      proveniencia: null,
-    };
-  });
+  const municipio = buscarMunicipio(p.co_municipio);
+  const pedidos = new Set<string>(
+    p.indicadores ?? CATALOGO_INDICADORES_DISTORCAO.map((i) => i.chave),
+  );
+  const indicadores = CATALOGO_INDICADORES_DISTORCAO.filter((i) => pedidos.has(i.chave));
+
   return {
     descricao: 'visao_geral_distorcao_idade_serie_municipio',
     data: {
       municipio,
       filtros: {
-        ano: exercicio,
+        ano,
         dependencia,
         localizacao,
-        indicadores: CATALOGO_INDICADORES_DISTORCAO.map((i) => i.chave as IndicadorTdi),
+        indicadores: indicadores.map((i) => i.chave),
       },
-      taxas,
-      fonte: { ...FONTE_FICTICIA, url: '' },
-      metodologia: {
-        ...METODOLOGIA_FICTICIA,
-        versao: 'distorcao-idade-serie-v1-provisoria',
-      },
+      taxas: indicadores.map((i) =>
+        taxaFicticia(p.co_municipio, dependencia, localizacao, i.chave, ano),
+      ),
+      fonte: FONTE_FICTICIA,
+      metodologia: METODOLOGIA_FICTICIA,
     },
   };
 }

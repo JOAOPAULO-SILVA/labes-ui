@@ -1,6 +1,7 @@
 /**
- * Distorção Idade-Série (sprint 6: REQ08, BE16, BE17, FE19, FE20).
- * Dimensões e valores seguem a proposta de contrato em `docs/contratos/distorcao-idade-serie.md`.
+ * Distorção Idade-Série (sprint 6: REQ08, BE16, BE17, FE18, FE19, FE20).
+ * Dimensões e valores são os do contrato publicado da BE16/BE17 (tipos gerados em `core/api`);
+ * `ContratoDistorcaoConfere`, no mapper, quebra o build se os dois deixarem de bater.
  */
 
 /** Dependência administrativa. `Total` e `Pública` são agregados oficiais do INEP. */

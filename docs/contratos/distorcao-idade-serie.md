@@ -1,9 +1,9 @@
 # Proposta de contrato — Distorção Idade-Série (BE16 e BE17)
 
-**Situação:** proposta v0 do frontend, 29/11/2026. Ainda não é contrato aprovado: serve de base para combinar com o backend (BE16, BE17), Dados (DAD09, DAD10) e Requisitos (REQ08).
+**Situação:** proposta v0 do frontend, 29/11/2026, **substituída pelo contrato publicado** da BE16/BE17 (OpenAPI do `labes-api`, branch `feature/sprint6-dados`). O front já usa o contrato publicado; as diferenças em relação a esta proposta e o resultado da integração estão em [`docs/integracao/distorcao-idade-serie-be16-be17.md`](../integracao/distorcao-idade-serie-be16-be17.md). Este arquivo fica como histórico.
 **Cards:** H1 da sprint 6 — BE16 (visão geral), BE17 (análise temporal), FE18, FE19 e FE20.
 
-Até a API existir, o frontend usa dados fictícios **neste formato**, sempre com aviso na tela. Quando o OpenAPI da BE16/BE17 for publicado, o cliente é regenerado e as diferenças em relação a esta proposta são ajustadas no front.
+~~Até a API existir, o frontend usa dados fictícios neste formato.~~ Desde 01/12/2026 os dados fictícios seguem o formato publicado da BE16/BE17.
 
 ## 1. Convenções (as mesmas das rotas BE13 e BE15)
 
