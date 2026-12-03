@@ -12,8 +12,11 @@ import { StrictHttpResponse } from '../strict-http-response';
 import { FiltrosTdiResponse } from '../models/filtros-tdi-response';
 import { getFiltrosTdiDistorcaoIdadeSerieFiltrosGet } from '../fn/distorcao-idade-serie/get-filtros-tdi-distorcao-idade-serie-filtros-get';
 import { GetFiltrosTdiDistorcaoIdadeSerieFiltrosGet$Params } from '../fn/distorcao-idade-serie/get-filtros-tdi-distorcao-idade-serie-filtros-get';
+import { getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet } from '../fn/distorcao-idade-serie/get-serie-temporal-tdi-distorcao-idade-serie-municipios-co-municipio-serie-temporal-get';
+import { GetSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Params } from '../fn/distorcao-idade-serie/get-serie-temporal-tdi-distorcao-idade-serie-municipios-co-municipio-serie-temporal-get';
 import { getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet } from '../fn/distorcao-idade-serie/get-visao-geral-tdi-distorcao-idade-serie-municipios-co-municipio-get';
 import { GetVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet$Params } from '../fn/distorcao-idade-serie/get-visao-geral-tdi-distorcao-idade-serie-municipios-co-municipio-get';
+import { SerieTemporalTdiResponse } from '../models/serie-temporal-tdi-response';
 import { VisaoGeralTdiResponse } from '../models/visao-geral-tdi-response';
 
 @Injectable({ providedIn: 'root' })
@@ -59,6 +62,47 @@ export class DistorcaoIdadeSerieService extends BaseService {
   getFiltrosTdiDistorcaoIdadeSerieFiltrosGet(params?: GetFiltrosTdiDistorcaoIdadeSerieFiltrosGet$Params, context?: HttpContext): Promise<FiltrosTdiResponse> {
     const resp = this.getFiltrosTdiDistorcaoIdadeSerieFiltrosGet$Response(params, context);
     return resp.then((r: StrictHttpResponse<FiltrosTdiResponse>): FiltrosTdiResponse => r.body);
+  }
+
+  /** Path part for operation `getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet()` */
+  static readonly GetSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGetPath = '/distorcao-idade-serie/municipios/{co_municipio}/serie-temporal';
+
+  /**
+   * Série temporal da Distorção Idade-Série por município.
+   *
+   * Retorna a série oficial anual sem substituir ausências por zero.
+   *
+   * Mantém rede, localização, etapa e série fixos ao longo do período.
+   * A variação em p.p. é taxa final menos taxa inicial e só existe quando
+   * as duas taxas extremas estão publicadas como valores numéricos.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Response(params: GetSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Params, context?: HttpContext): Promise<StrictHttpResponse<SerieTemporalTdiResponse>> {
+    const obs = getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Série temporal da Distorção Idade-Série por município.
+   *
+   * Retorna a série oficial anual sem substituir ausências por zero.
+   *
+   * Mantém rede, localização, etapa e série fixos ao longo do período.
+   * A variação em p.p. é taxa final menos taxa inicial e só existe quando
+   * as duas taxas extremas estão publicadas como valores numéricos.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet(params: GetSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Params, context?: HttpContext): Promise<SerieTemporalTdiResponse> {
+    const resp = this.getSerieTemporalTdiDistorcaoIdadeSerieMunicipiosCoMunicipioSerieTemporalGet$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SerieTemporalTdiResponse>): SerieTemporalTdiResponse => r.body);
   }
 
   /** Path part for operation `getVisaoGeralTdiDistorcaoIdadeSerieMunicipiosCoMunicipioGet()` */
