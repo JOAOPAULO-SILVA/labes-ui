@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  FiltrosDistorcaoResponseDto,
-  SerieTemporalDistorcaoResponseDto,
-} from '../models/distorcao-idade-serie.api';
+import { FiltrosTdiResponse } from '../../../core/api/models/filtros-tdi-response';
+import { IndicadorTdi } from '../../../core/api/models/indicador-tdi';
+import { SerieTemporalTdiResponse } from '../../../core/api/models/serie-temporal-tdi-response';
+import { TaxaTdi } from '../../../core/api/models/taxa-tdi';
 import { ConsultaComparacaoDistorcao } from '../models/distorcao-idade-serie.models';
 import {
   anosDoIntervalo,
@@ -13,113 +13,111 @@ import {
   normalizarTaxa,
 } from './distorcao-idade-serie.mapper';
 
-const FONTE = { nome: 'INEP', url: null, anos_referencia: [2025, 2022], data_carga: null };
+const FONTE = {
+  nome: 'INEP',
+  url: 'https://www.gov.br/inep',
+  anos_referencia: [2025, 2022],
+  data_carga: null,
+};
 const METODOLOGIA = {
-  versao: 'v1',
+  versao: 'distorcao-idade-serie-v1-provisoria' as const,
   homologada: false,
   definicao: 'Definição',
   precisao_casas_decimais: 1,
   avisos: ['Aviso'],
 };
 
-/** Exemplo da seção 3.4 da proposta de contrato. */
-const respostaSerie = (
-  parcial: Partial<SerieTemporalDistorcaoResponseDto['data']> = {},
-): SerieTemporalDistorcaoResponseDto => ({
-  descricao: 'analise_temporal_distorcao_idade_serie_municipio',
-  data: {
-    municipio: { co_municipio: 1501402, no_municipio: 'Belém' },
-    filtros: {
-      ano_inicio: 2022,
-      ano_fim: 2025,
-      dependencia: 'Municipal',
-      localizacao: 'Total',
-      indicadores: ['medio_total', 'fundamental_anos_finais'],
+type PontoBe17 = [ano: number, taxa: number | null, estado?: TaxaTdi['estado']];
+
+/** Uma resposta da BE17 (uma série) para Belém, rede Municipal, localização Total. */
+function respostaBe17(
+  serie: IndicadorTdi,
+  pontos: PontoBe17[],
+  variacao: number | null,
+  periodo: [number, number] = [2022, 2025],
+): SerieTemporalTdiResponse {
+  return {
+    descricao: 'serie_temporal_distorcao_idade_serie_municipio',
+    data: {
+      municipio: { co_municipio: 1501402, no_municipio: 'Belém' },
+      filtros: {
+        ano_inicio: periodo[0],
+        ano_fim: periodo[1],
+        dependencia: 'Municipal',
+        localizacao: 'Total',
+        etapa: serie.startsWith('medio') ? 'medio' : 'fundamental',
+        serie,
+      },
+      serie: pontos.map(([ano, taxa, estado]) => ({
+        ano,
+        taxa: {
+          indicador: serie,
+          taxa_percentual: taxa,
+          estado: estado ?? (taxa === null ? 'sem_registro' : 'disponivel'),
+          valor_original: taxa === null ? null : String(taxa),
+          proveniencia: null,
+        },
+      })),
+      variacao: {
+        ano_inicio: periodo[0],
+        ano_fim: periodo[1],
+        estado: variacao === null ? 'indisponivel' : 'disponivel',
+        pontos_percentuais: variacao,
+      },
+      fonte: FONTE,
+      metodologia: METODOLOGIA,
     },
-    series: [
-      {
-        indicador: 'medio_total',
-        pontos: [{ ano: 2022, taxa_percentual: 40, estado: 'disponivel' }],
-        variacao: {
-          ano_inicial: 2022,
-          taxa_inicial: 40,
-          ano_final: 2025,
-          taxa_final: null,
-          pontos_percentuais: null,
-          situacao: 'indisponivel',
-          motivo: 'taxa_final_indisponivel',
-        },
-      },
-      {
-        indicador: 'fundamental_anos_finais',
-        pontos: [
-          { ano: 2025, taxa_percentual: 29.8, estado: 'disponivel' },
-          { ano: 2022, taxa_percentual: 34.1, estado: 'disponivel' },
-          { ano: 2023, taxa_percentual: null, estado: 'nao_informado' },
-          { ano: 2024, taxa_percentual: 0, estado: 'disponivel' },
-        ],
-        variacao: {
-          ano_inicial: 2022,
-          taxa_inicial: 34.1,
-          ano_final: 2025,
-          taxa_final: 29.8,
-          pontos_percentuais: -4.3,
-          situacao: 'calculada',
-          motivo: null,
-        },
-      },
-      {
-        indicador: 'indicador_desconhecido',
-        pontos: [],
-        variacao: {
-          ano_inicial: 2022,
-          taxa_inicial: null,
-          ano_final: 2025,
-          taxa_final: null,
-          pontos_percentuais: null,
-          situacao: 'indisponivel',
-          motivo: 'ambas_indisponiveis',
-        },
-      },
-    ],
-    fonte: FONTE,
-    metodologia: METODOLOGIA,
-    ...parcial,
-  },
-});
+  };
+}
+
+const medioTotal = respostaBe17('medio_total', [[2022, 40]], null);
+const anosFinais = respostaBe17(
+  'fundamental_anos_finais',
+  [
+    [2025, 29.8],
+    [2022, 34.1],
+    [2023, null, 'nao_informado'],
+    [2024, 0],
+  ],
+  -4.3,
+);
 
 describe('normalizarTaxa', () => {
   it('mantém 0 como taxa disponível', () => {
-    expect(normalizarTaxa({ ano: 2022, taxa_percentual: 0, estado: 'disponivel' })).toEqual({
+    expect(normalizarTaxa({ taxa_percentual: 0, estado: 'disponivel' })).toEqual({
       valor: 0,
       estado: 'disponivel',
     });
   });
 
-  it('ponto ausente é sem registro, e nenhuma ausência vira 0', () => {
+  it('taxa ausente é sem registro, e nenhuma ausência vira 0', () => {
     expect(normalizarTaxa(undefined)).toEqual({ valor: null, estado: 'sem_registro' });
-    expect(normalizarTaxa({ ano: 2022, taxa_percentual: null, estado: 'nao_informado' })).toEqual({
+    expect(normalizarTaxa({ taxa_percentual: null, estado: 'nao_informado' })).toEqual({
       valor: null,
       estado: 'nao_informado',
     });
-    expect(normalizarTaxa({ ano: 2022, taxa_percentual: 12, estado: 'sem_registro' })).toEqual({
+    expect(normalizarTaxa({ taxa_percentual: 12, estado: 'sem_registro' })).toEqual({
       valor: null,
       estado: 'sem_registro',
     });
   });
 
   it('"disponível" sem número válido vira não informado', () => {
-    expect(normalizarTaxa({ ano: 2022, taxa_percentual: null, estado: 'disponivel' })).toEqual({
+    expect(normalizarTaxa({ taxa_percentual: null, estado: 'disponivel' })).toEqual({
       valor: null,
       estado: 'nao_informado',
     });
   });
 });
 
-describe('mapSerieTemporalDistorcaoResponseToModel', () => {
-  const modelo = mapSerieTemporalDistorcaoResponseToModel(respostaSerie(), true);
+describe('mapSerieTemporalDistorcaoResponseToModel (respostas da BE17)', () => {
+  const desconhecido = respostaBe17('indicador_desconhecido' as IndicadorTdi, [], null);
+  const modelo = mapSerieTemporalDistorcaoResponseToModel(
+    [medioTotal, anosFinais, desconhecido],
+    true,
+  );
 
-  it('ordena as séries pelo catálogo e ignora indicadores desconhecidos', () => {
+  it('junta uma série por resposta, na ordem do catálogo, e ignora indicadores desconhecidos', () => {
     expect(modelo.series.map((s) => s.indicador.chave)).toEqual([
       'fundamental_anos_finais',
       'medio_total',
@@ -152,6 +150,23 @@ describe('mapSerieTemporalDistorcaoResponseToModel', () => {
     });
   });
 
+  it('não aproveita pontos_percentuais quando a BE17 diz que a variação é indisponível', () => {
+    const inconsistente = respostaBe17(
+      'fundamental_total',
+      [
+        [2022, null, 'nao_informado'],
+        [2025, 17],
+      ],
+      null,
+    );
+    inconsistente.data.variacao.pontos_percentuais = -2.5;
+    const [serie] = mapSerieTemporalDistorcaoResponseToModel([inconsistente], false).series;
+    expect(serie.variacao).toMatchObject({
+      pontosPercentuais: null,
+      motivo: 'taxa_inicial_indisponivel',
+    });
+  });
+
   it('mapeia município, recorte, anos, fonte, metodologia e a marca de fictício', () => {
     expect(modelo.municipio).toEqual({ codigo: 1501402, nome: 'Belém' });
     expect(modelo.recorte).toMatchObject({
@@ -161,32 +176,50 @@ describe('mapSerieTemporalDistorcaoResponseToModel', () => {
       localizacao: 'Total',
     });
     expect(modelo.anos).toEqual([2022, 2023, 2024, 2025]);
-    expect(modelo.fonte.anosReferencia).toEqual([2022, 2025]);
+    expect(modelo.fonte).toEqual({
+      nome: 'INEP',
+      url: 'https://www.gov.br/inep',
+      anosReferencia: [2022, 2025],
+      dataCarga: null,
+    });
     expect(modelo.metodologia.precisaoCasasDecimais).toBe(1);
     expect(modelo.ficticio).toBe(true);
   });
 
+  it('fonte com URL vazia fica sem link', () => {
+    const semUrl = respostaBe17('medio_total', [], null);
+    semUrl.data.fonte = { ...FONTE, url: '' };
+    expect(mapSerieTemporalDistorcaoResponseToModel([semUrl], true).fonte.url).toBeNull();
+  });
+
   it('aceita intervalo de dois anos inclusivos', () => {
     const curto = mapSerieTemporalDistorcaoResponseToModel(
-      respostaSerie({
-        filtros: {
-          ano_inicio: 2023,
-          ano_fim: 2024,
-          dependencia: 'Total',
-          localizacao: 'Total',
-          indicadores: ['fundamental_anos_finais'],
-        },
-      }),
+      [
+        respostaBe17(
+          'fundamental_anos_finais',
+          [
+            [2023, null, 'nao_informado'],
+            [2024, 31.2],
+          ],
+          null,
+          [2023, 2024],
+        ),
+      ],
       false,
     );
     expect(curto.anos).toEqual([2023, 2024]);
     expect(curto.series[0].pontos.map((p) => p.ano)).toEqual([2023, 2024]);
     expect(curto.series[0].variacao.motivo).toBe('taxa_inicial_indisponivel');
   });
+
+  it('sem resposta não há o que mapear', () => {
+    expect(() => mapSerieTemporalDistorcaoResponseToModel([], false)).toThrow();
+  });
 });
 
 describe('mapFiltrosDistorcaoResponseToModel', () => {
-  const dto: FiltrosDistorcaoResponseDto = {
+  // Valores repetidos, fora de ordem e fora do contrato ('Outra'), para testar a robustez.
+  const dto = {
     descricao: 'filtros_distorcao_idade_serie',
     data: {
       municipios: [
@@ -203,7 +236,7 @@ describe('mapFiltrosDistorcaoResponseToModel', () => {
       ],
       fonte: FONTE,
     },
-  };
+  } as unknown as FiltrosTdiResponse;
 
   it('ordena e remove repetidos, mantém só valores conhecidos na ordem canônica', () => {
     const catalogo = mapFiltrosDistorcaoResponseToModel(dto, true);
@@ -240,8 +273,8 @@ describe('mapComparacaoDistorcao', () => {
         },
       ],
     };
-    const com = mapSerieTemporalDistorcaoResponseToModel(respostaSerie(), true);
-    const sem = mapSerieTemporalDistorcaoResponseToModel(respostaSerie({ series: [] }), true);
+    const com = mapSerieTemporalDistorcaoResponseToModel([medioTotal, anosFinais], true);
+    const sem = { ...com, series: [] };
 
     const comparacao = mapComparacaoDistorcao(consulta, [com, sem]);
 

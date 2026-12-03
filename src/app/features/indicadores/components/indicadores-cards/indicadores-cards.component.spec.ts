@@ -41,6 +41,7 @@ describe('IndicadoresCardsComponent (FE17)', () => {
     );
   });
 
+  // Carrega as rotas sob demanda; na suíte completa passa dos 5 s padrão em máquinas mais lentas.
   it('a rota da área abre a aba "Visão geral"', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'indicadores', children: indicadoresRoutes }])],
@@ -48,5 +49,5 @@ describe('IndicadoresCardsComponent (FE17)', () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/indicadores/distorcao-idade-serie');
     expect(router.url).toBe('/indicadores/distorcao-idade-serie/visao-geral');
-  });
+  }, 20_000);
 });

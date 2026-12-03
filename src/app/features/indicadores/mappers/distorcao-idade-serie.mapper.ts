@@ -1,3 +1,13 @@
+import { DependenciaTdi } from '../../../core/api/models/dependencia-tdi';
+import { EtapaTdi } from '../../../core/api/models/etapa-tdi';
+import { FiltrosTdiResponse } from '../../../core/api/models/filtros-tdi-response';
+import { FonteTdi } from '../../../core/api/models/fonte-tdi';
+import { IndicadorTdi } from '../../../core/api/models/indicador-tdi';
+import { LocalizacaoTdi } from '../../../core/api/models/localizacao-tdi';
+import { MetodologiaTdi } from '../../../core/api/models/metodologia-tdi';
+import { SerieTemporalTdiResponse } from '../../../core/api/models/serie-temporal-tdi-response';
+import { TaxaTdi } from '../../../core/api/models/taxa-tdi';
+import { VisaoGeralTdiResponse } from '../../../core/api/models/visao-geral-tdi-response';
 import {
   ANOS_DISTORCAO_PADRAO,
   CATALOGO_INDICADORES_DISTORCAO,
@@ -6,7 +16,10 @@ import {
   ConsultaComparacaoDistorcao,
   DEPENDENCIAS_DISTORCAO,
   DependenciaDistorcao,
+  EstadoTaxaDistorcao,
+  EtapaDistorcao,
   FonteDistorcaoModel,
+  IndicadorDistorcao,
   LOCALIZACOES_DISTORCAO,
   LocalizacaoDistorcao,
   MetodologiaDistorcaoModel,
@@ -16,17 +29,24 @@ import {
   VisaoGeralDistorcaoModel,
   infoIndicadorDistorcao,
 } from '../models/distorcao-idade-serie.models';
-import { VisaoGeralTdiResponse } from '../../../core/api/models/visao-geral-tdi-response';
 import { ErroComparacaoMunicipioModel } from '../models/infraestrutura.models';
 import { mapComparacaoEscolaMunicipioErro } from './infraestrutura.mapper';
-import {
-  FiltrosDistorcaoResponseDto,
-  FonteDistorcaoDto,
-  MetodologiaDistorcaoDto,
-  PontoDistorcaoDto,
-  SerieTemporalDistorcaoResponseDto,
-} from '../models/distorcao-idade-serie.api';
 import { PRECISAO_PADRAO_DISTORCAO, montarVariacao } from '../utils/distorcao-idade-serie';
+
+/**
+ * As telas usam os tipos do front, mas os valores têm de ser os mesmos do contrato gerado do
+ * OpenAPI da BE16/BE17. Se o back mudar um destes enums, `npm run generate:api` faz o build
+ * quebrar aqui, em vez de a tela mandar um valor que a API recusa com 422.
+ */
+type MesmoConjunto<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type Confere<T extends true> = T;
+export type ContratoDistorcaoConfere = [
+  Confere<MesmoConjunto<IndicadorDistorcao, IndicadorTdi>>,
+  Confere<MesmoConjunto<DependenciaDistorcao, DependenciaTdi>>,
+  Confere<MesmoConjunto<LocalizacaoDistorcao, LocalizacaoTdi>>,
+  Confere<MesmoConjunto<EtapaDistorcao, EtapaTdi>>,
+  Confere<MesmoConjunto<EstadoTaxaDistorcao, TaxaTdi['estado']>>,
+];
 
 const numeroValido = (valor: unknown): valor is number =>
   typeof valor === 'number' && Number.isFinite(valor);
@@ -39,12 +59,11 @@ export function anosDoIntervalo(inicio: number, fim: number): number[] {
 }
 
 /**
- * Taxa da API → model. Ponto ausente é `sem_registro`; `disponivel` sem número válido vira
- * `nao_informado`. Nenhuma ausência vira 0, e 0 continua 0.
+ * Taxa da API (BE16 ou ponto da BE17) → model. Taxa ausente é `sem_registro`; `disponivel`
+ * sem número válido vira `nao_informado`. Nenhuma ausência vira 0, e 0 continua 0.
  */
 export function normalizarTaxa(
-  // `ano` é opcional: a visão geral (BE16) traz a taxa por indicador, sem ano no item.
-  dto: (Omit<PontoDistorcaoDto, 'ano'> & { ano?: number }) | undefined,
+  dto: Pick<TaxaTdi, 'estado' | 'taxa_percentual'> | undefined,
 ): TaxaDistorcaoModel {
   if (!dto) return { valor: null, estado: 'sem_registro' };
   if (dto.estado === 'disponivel') {
@@ -55,16 +74,17 @@ export function normalizarTaxa(
   return { valor: null, estado: dto.estado === 'sem_registro' ? 'sem_registro' : 'nao_informado' };
 }
 
-export function mapFonteDistorcao(dto: FonteDistorcaoDto): FonteDistorcaoModel {
+/** URL vazia vira `null` (sem link na tela). */
+export function mapFonteDistorcao(dto: FonteTdi): FonteDistorcaoModel {
   return {
     nome: dto.nome,
-    url: dto.url ?? null,
+    url: dto.url || null,
     anosReferencia: [...(dto.anos_referencia ?? [])].sort((a, b) => a - b),
     dataCarga: dto.data_carga ?? null,
   };
 }
 
-export function mapMetodologiaDistorcao(dto: MetodologiaDistorcaoDto): MetodologiaDistorcaoModel {
+export function mapMetodologiaDistorcao(dto: MetodologiaTdi): MetodologiaDistorcaoModel {
   return {
     versao: dto.versao,
     homologada: dto.homologada,
@@ -97,9 +117,9 @@ function filtrarConhecidos<T extends string>(
   return conhecidos.length ? conhecidos : [...canonicos];
 }
 
-/** `GET /distorcao-idade-serie/filtros` → catálogo dos seletores. */
+/** `GET /distorcao-idade-serie/filtros` (BE16) → catálogo dos seletores. */
 export function mapFiltrosDistorcaoResponseToModel(
-  dto: FiltrosDistorcaoResponseDto,
+  dto: FiltrosTdiResponse,
   ficticio: boolean,
 ): CatalogoDistorcaoModel {
   const d = dto.data;
@@ -110,7 +130,7 @@ export function mapFiltrosDistorcaoResponseToModel(
     ]),
   );
   const anos = [...new Set((d.anos ?? []).filter(Number.isInteger))].sort((a, b) => a - b);
-  const chaves = new Set((d.indicadores ?? []).map((i) => i.chave));
+  const chaves = new Set<string>((d.indicadores ?? []).map((i) => i.chave));
   const indicadores = CATALOGO_INDICADORES_DISTORCAO.filter((i) => chaves.has(i.chave));
 
   return {
@@ -125,30 +145,38 @@ export function mapFiltrosDistorcaoResponseToModel(
 }
 
 /**
- * `GET /distorcao-idade-serie/municipios/{co}/serie` → model. Garante um ponto por ano do
- * intervalo (ano ausente = `sem_registro`), séries na ordem do catálogo e variação só
- * quando os dois extremos têm taxa.
+ * Respostas da BE17 (`GET /distorcao-idade-serie/municipios/{co}/serie-temporal`), uma por
+ * indicador do mesmo recorte → model. Garante um ponto por ano do intervalo (ano ausente =
+ * `sem_registro`), séries na ordem do catálogo e variação só quando os dois extremos têm taxa.
+ * Município, período, fonte e metodologia vêm da primeira resposta: na BE17 eles dependem só
+ * do município e do período (a data de carga é por município e ano), iguais em todas.
  */
 export function mapSerieTemporalDistorcaoResponseToModel(
-  dto: SerieTemporalDistorcaoResponseDto,
+  respostas: readonly SerieTemporalTdiResponse[],
   ficticio: boolean,
 ): SerieTemporalDistorcaoModel {
-  const d = dto.data;
+  if (respostas.length === 0) {
+    throw new Error('A análise temporal precisa de pelo menos uma resposta da BE17.');
+  }
+  const d = respostas[0].data;
   const anos = anosDoIntervalo(d.filtros.ano_inicio, d.filtros.ano_fim);
   const metodologia = mapMetodologiaDistorcao(d.metodologia);
-  const porChave = new Map(d.series.map((s) => [s.indicador, s]));
+  const porChave = new Map<string, SerieTemporalTdiResponse['data']>(
+    respostas.map((r) => [r.data.filtros.serie, r.data]),
+  );
 
   const series = CATALOGO_INDICADORES_DISTORCAO.filter((i) => porChave.has(i.chave)).map(
     (indicador) => {
-      const serie = porChave.get(indicador.chave)!;
-      const porAno = new Map(serie.pontos.map((p) => [p.ano, p]));
+      const dados = porChave.get(indicador.chave)!;
+      const porAno = new Map(dados.serie.map((p) => [p.ano, p.taxa]));
       const pontos: PontoDistorcaoModel[] = anos.map((ano) => ({
         ano,
         ...normalizarTaxa(porAno.get(ano)),
       }));
-      const informado = numeroValido(serie.variacao?.pontos_percentuais)
-        ? serie.variacao.pontos_percentuais
-        : null;
+      const informado =
+        dados.variacao.estado === 'disponivel' && numeroValido(dados.variacao.pontos_percentuais)
+          ? dados.variacao.pontos_percentuais
+          : null;
       return {
         indicador,
         pontos,

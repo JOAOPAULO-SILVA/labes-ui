@@ -14,7 +14,7 @@ import { ErroComparacaoMunicipioModel } from '../models/infraestrutura.models';
 import {
   DistorcaoIdadeSerieFacade,
   LATENCIA_DADOS_FICTICIOS_MS,
-  VISAO_GERAL_DISTORCAO_FICTICIA,
+  DISTORCAO_DADOS_FICTICIOS,
 } from './distorcao-idade-serie.facade';
 
 const BELEM = 1501402;
@@ -38,7 +38,7 @@ async function erroDe(promessa: Promise<unknown>): Promise<ErroComparacaoMunicip
   throw new Error('A consulta deveria ter falhado.');
 }
 
-describe('DistorcaoIdadeSerieFacade (dados fictícios no formato da proposta)', () => {
+describe('DistorcaoIdadeSerieFacade (dados fictícios no formato da BE16/BE17)', () => {
   let facade: DistorcaoIdadeSerieFacade;
 
   beforeEach(() => {
@@ -47,6 +47,7 @@ describe('DistorcaoIdadeSerieFacade (dados fictícios no formato da proposta)', 
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LATENCIA_DADOS_FICTICIOS_MS, useValue: 0 },
+        { provide: DISTORCAO_DADOS_FICTICIOS, useValue: true },
       ],
     });
     facade = TestBed.inject(DistorcaoIdadeSerieFacade);
@@ -131,7 +132,7 @@ describe('DistorcaoIdadeSerieFacade (dados fictícios no formato da proposta)', 
 
   it('compara itens com uma consulta por item, na ordem pedida', async () => {
     const consulta: ConsultaComparacaoDistorcao = {
-      modo: 'municipios',
+      modo: 'dependencias',
       indicador: 'fundamental_anos_finais',
       anoInicio: 2022,
       anoFim: 2025,
@@ -153,7 +154,7 @@ describe('DistorcaoIdadeSerieFacade (dados fictícios no formato da proposta)', 
     const erro = await erroDe(
       firstValueFrom(
         facade.obterComparacao({
-          modo: 'municipios',
+          modo: 'dependencias',
           indicador: 'fundamental_total',
           anoInicio: 2022,
           anoFim: 2025,
@@ -189,7 +190,7 @@ describe('DistorcaoIdadeSerieFacade (BE16 — visão geral, FE18)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: VISAO_GERAL_DISTORCAO_FICTICIA, useValue: false },
+        { provide: DISTORCAO_DADOS_FICTICIOS, useValue: false },
       ],
     });
     TestBed.inject(ApiConfiguration).rootUrl = ROOT;
@@ -345,7 +346,7 @@ describe('DistorcaoIdadeSerieFacade (BE16 — visão geral, FE18)', () => {
   });
 });
 
-describe('DistorcaoIdadeSerieFacade (FE18 com dados fictícios, padrão sem a BE16)', () => {
+describe('DistorcaoIdadeSerieFacade (FE18 com dados fictícios)', () => {
   let facade: DistorcaoIdadeSerieFacade;
   let http: HttpTestingController;
 
@@ -355,6 +356,7 @@ describe('DistorcaoIdadeSerieFacade (FE18 com dados fictícios, padrão sem a BE
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LATENCIA_DADOS_FICTICIOS_MS, useValue: 0 },
+        { provide: DISTORCAO_DADOS_FICTICIOS, useValue: true },
       ],
     });
     facade = TestBed.inject(DistorcaoIdadeSerieFacade);
@@ -432,5 +434,236 @@ describe('DistorcaoIdadeSerieFacade (FE18 com dados fictícios, padrão sem a BE
       codigo: 'not_found',
       mensagem: 'Município ou recorte não encontrado na base de Distorção Idade-Série.',
     });
+  });
+});
+
+describe('DistorcaoIdadeSerieFacade (BE17 — série temporal, FE19/FE20)', () => {
+  const ROOT = 'http://api.teste';
+  let facade: DistorcaoIdadeSerieFacade;
+  let http: HttpTestingController;
+
+  const taxa = (indicador: string, valor: number | null, estado = 'disponivel') => ({
+    indicador,
+    taxa_percentual: valor,
+    estado,
+    valor_original: valor === null ? (estado === 'nao_informado' ? '--' : null) : String(valor),
+    proveniencia: null,
+  });
+
+  const resposta = (
+    serie: string,
+    etapa: 'fundamental' | 'medio',
+    pontos: [number, ReturnType<typeof taxa>][],
+    variacao: number | null,
+    dataCarga = '2026-11-30',
+  ) => ({
+    descricao: 'serie_temporal_distorcao_idade_serie_municipio',
+    data: {
+      municipio: { co_municipio: ABAETETUBA, no_municipio: 'Abaetetuba' },
+      filtros: {
+        ano_inicio: pontos[0][0],
+        ano_fim: pontos[pontos.length - 1][0],
+        dependencia: 'Total',
+        localizacao: 'Total',
+        etapa,
+        serie,
+      },
+      serie: pontos.map(([ano, t]) => ({ ano, taxa: t })),
+      variacao: {
+        ano_inicio: pontos[0][0],
+        ano_fim: pontos[pontos.length - 1][0],
+        estado: variacao === null ? 'indisponivel' : 'disponivel',
+        pontos_percentuais: variacao,
+      },
+      fonte: {
+        nome: 'INEP',
+        url: 'https://www.gov.br/inep',
+        anos_referencia: [2022, 2023, 2024, 2025],
+        data_carga: dataCarga,
+      },
+      metodologia: {
+        versao: 'distorcao-idade-serie-v1-provisoria',
+        homologada: false,
+        definicao: 'Definição.',
+        precisao_casas_decimais: 1,
+        avisos: [],
+      },
+    },
+  });
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: DISTORCAO_DADOS_FICTICIOS, useValue: false },
+      ],
+    });
+    TestBed.inject(ApiConfiguration).rootUrl = ROOT;
+    facade = TestBed.inject(DistorcaoIdadeSerieFacade);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const URL_SERIE = `${ROOT}/distorcao-idade-serie/municipios/${ABAETETUBA}/serie-temporal`;
+
+  it('faz uma consulta por indicador, com etapa e série, e junta as séries', async () => {
+    const resultado = firstValueFrom(
+      facade.obterSerieTemporal(
+        ABAETETUBA,
+        recorte({ indicadores: ['fundamental_total', 'medio_total'] }),
+      ),
+    );
+    const reqs = http.match((r) => r.url === URL_SERIE);
+    expect(reqs).toHaveLength(2);
+    const [fund, medio] = reqs;
+    expect(fund.request.params.get('etapa')).toBe('fundamental');
+    expect(fund.request.params.get('serie')).toBe('fundamental_total');
+    expect(fund.request.params.get('ano_inicio')).toBe('2022');
+    expect(fund.request.params.get('ano_fim')).toBe('2025');
+    expect(fund.request.params.get('dependencia')).toBe('Total');
+    expect(medio.request.params.get('etapa')).toBe('medio');
+    expect(medio.request.params.get('serie')).toBe('medio_total');
+
+    fund.flush(
+      resposta(
+        'fundamental_total',
+        'fundamental',
+        [
+          [2022, taxa('fundamental_total', 19.5)],
+          [2023, taxa('fundamental_total', 19.5)],
+          [2024, taxa('fundamental_total', 18.9)],
+          [2025, taxa('fundamental_total', 17)],
+        ],
+        -2.5,
+      ),
+    );
+    medio.flush(
+      resposta(
+        'medio_total',
+        'medio',
+        [
+          [2022, taxa('medio_total', 0)],
+          [2023, taxa('medio_total', null, 'nao_informado')],
+          [2024, taxa('medio_total', null, 'sem_registro')],
+          [2025, taxa('medio_total', null, 'sem_registro')],
+        ],
+        null,
+      ),
+    );
+
+    const serie = await resultado;
+    expect(serie.ficticio).toBe(false);
+    expect(serie.municipio.nome).toBe('Abaetetuba');
+    expect(serie.series.map((s) => s.indicador.chave)).toEqual([
+      'fundamental_total',
+      'medio_total',
+    ]);
+    const [f, m] = serie.series;
+    expect(f.pontos.map((p) => p.valor)).toEqual([19.5, 19.5, 18.9, 17]);
+    expect(f.variacao.pontosPercentuais).toBe(-2.5);
+    expect(m.pontos.map((p) => p.estado)).toEqual([
+      'disponivel',
+      'nao_informado',
+      'sem_registro',
+      'sem_registro',
+    ]);
+    expect(m.pontos[0].valor).toBe(0);
+    expect(m.variacao.pontosPercentuais).toBeNull();
+    expect(serie.fonte).toMatchObject({ url: 'https://www.gov.br/inep', dataCarga: '2026-11-30' });
+  });
+
+  it('comparação: uma consulta da BE17 por item', async () => {
+    const resultado = firstValueFrom(
+      facade.obterComparacao({
+        modo: 'dependencias',
+        anoInicio: 2023,
+        anoFim: 2024,
+        indicador: 'fundamental_total',
+        itens: [
+          {
+            id: 'a',
+            coMunicipio: ABAETETUBA,
+            dependencia: 'Total',
+            localizacao: 'Total',
+            rotulo: 'A',
+          },
+          {
+            id: 'b',
+            coMunicipio: ABAETETUBA,
+            dependencia: 'Municipal',
+            localizacao: 'Rural',
+            rotulo: 'B',
+          },
+        ],
+      } as ConsultaComparacaoDistorcao),
+    );
+    const reqs = http.match((r) => r.url === URL_SERIE);
+    expect(reqs).toHaveLength(2);
+    expect(reqs[1].request.params.get('dependencia')).toBe('Municipal');
+    expect(reqs[1].request.params.get('localizacao')).toBe('Rural');
+    for (const req of reqs) {
+      req.flush(
+        resposta(
+          'fundamental_total',
+          'fundamental',
+          [
+            [2023, taxa('fundamental_total', 19.5)],
+            [2024, taxa('fundamental_total', 18.9)],
+          ],
+          -0.6,
+        ),
+      );
+    }
+    const comparacao = await resultado;
+    expect(comparacao.series).toHaveLength(2);
+    expect(comparacao.series[0].variacao.pontosPercentuais).toBe(-0.6);
+    expect(comparacao.ficticio).toBe(false);
+  });
+
+  it('indicador fora do catálogo ou lista vazia falha sem chamar a API', async () => {
+    for (const indicadores of [[], ['fundamental_total', 'nao_existe']]) {
+      const erro = await erroDe(
+        firstValueFrom(
+          facade.obterSerieTemporal(
+            ABAETETUBA,
+            recorte({ indicadores: indicadores as RecorteDistorcaoModel['indicadores'] }),
+          ),
+        ),
+      );
+      expect(erro.codigo).toBe('validation_error');
+    }
+    http.expectNone((r) => r.url === URL_SERIE);
+  });
+
+  it('cancelar a análise cancela todas as consultas da BE17', () => {
+    const inscricao = facade.obterSerieTemporal(ABAETETUBA, recorte()).subscribe();
+    const reqs = http.match((r) => r.url === URL_SERIE);
+    expect(reqs).toHaveLength(4);
+    inscricao.unsubscribe();
+    expect(reqs.every((r) => r.cancelled)).toBe(true);
+  });
+
+  it('erro 422 da BE17 vira validation_error com a mensagem do recorte', async () => {
+    const promessa = firstValueFrom(
+      facade.obterSerieTemporal(ABAETETUBA, recorte({ indicadores: ['fundamental_total'] })),
+    );
+    http
+      .expectOne((r) => r.url === URL_SERIE)
+      .flush({ erro: 'validation_error' }, { status: 422, statusText: 'Unprocessable' });
+    const erro = await erroDe(promessa);
+    expect(erro.codigo).toBe('validation_error');
+  });
+
+  it('erro 503 da BE17 é repassado como falha da fonte', async () => {
+    const promessa = firstValueFrom(
+      facade.obterSerieTemporal(ABAETETUBA, recorte({ indicadores: ['fundamental_total'] })),
+    );
+    http
+      .expectOne((r) => r.url === URL_SERIE)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    const erro = await erroDe(promessa);
+    expect(erro.codigo).not.toBe('validation_error');
   });
 });
