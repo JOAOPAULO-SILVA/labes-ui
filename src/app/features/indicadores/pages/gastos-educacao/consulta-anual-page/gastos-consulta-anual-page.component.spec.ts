@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -164,5 +164,39 @@ describe('GastosConsultaAnualPageComponent (FE22)', () => {
     expect(pagina.rascunho()).toEqual({ municipio: null, ano: null });
     expect(texto()).not.toContain('R$ 1.000,00');
     expect(texto()).toContain('Selecione um município e um exercício');
+  });
+});
+
+describe('GastosConsultaAnualPageComponent, vindo da série temporal (FE23)', () => {
+  it('aplica o município recebido com o exercício mais recente e oferece o link da série', () => {
+    const obterConsultaAnual = vi.fn().mockReturnValue(new Subject<ConsultaAnualGastosModel>());
+    TestBed.configureTestingModule({
+      imports: [GastosConsultaAnualPageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ municipio: MOCAJUBA }) } },
+        },
+        {
+          provide: GastosEducacaoFacade,
+          useValue: {
+            usaDadosFicticios: false,
+            listarMunicipios: () => of([{ codigo: MOCAJUBA, nome: 'Mocajuba' }]),
+            listarExercicios: () => of({ anos: [2023, 2024], ficticio: false }),
+            obterConsultaAnual,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(GastosConsultaAnualPageComponent);
+    fixture.detectChanges();
+
+    expect(obterConsultaAnual).toHaveBeenCalledWith(MOCAJUBA, 2024);
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.link-serie');
+    expect(link?.textContent).toContain('Ver evolução anual');
+    expect(link?.getAttribute('href')).toBe(
+      `/indicadores/gastos-educacao/analise-temporal?municipio=${MOCAJUBA}`,
+    );
   });
 });

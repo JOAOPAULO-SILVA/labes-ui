@@ -1,0 +1,30 @@
+/* FE23: reaproveita o layout da consulta anual (FE22) e da visão geral da distorção. */
+.gastos-avisos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid #cfe0f5;
+  border-radius: 8px;
+  background: #f3f8ff;
+  color: var(--sie-color-text, #26395f);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  list-style: none;
+}
+
+.gastos-avisos li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.gastos-avisos .pi {
+  margin-top: 3px;
+  color: var(--sie-color-primary);
+}
+
+/* Valores em R$ não quebram no meio (celular). */
+.tabela-taxas td.tabela-taxas__num {
+  white-space: nowrap;
+}

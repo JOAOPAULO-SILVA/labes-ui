@@ -1,12 +1,16 @@
 import {
   ConsultaAnualGastosResponseDto,
+  EstadoValorGastoDto,
   FiltrosGastosEducacaoResponseDto,
+  SerieGastosEducacaoResponseDto,
   ValorGastoEducacaoDto,
 } from '../models/gastos-educacao.contrato';
 import {
   CLASSIFICACOES_EDUCACAO,
   ConsultaAnualGastosModel,
   ExerciciosGastosModel,
+  PontoSerieGastoModel,
+  SerieGastosEducacaoModel,
   ValorGastoModel,
 } from '../models/gastos-educacao.models';
 import { ErroComparacaoMunicipioModel } from '../models/infraestrutura.models';
@@ -22,9 +26,13 @@ export function mapExerciciosGastos(
 }
 
 /** `"0.00"` vira 0 (zero declarado); `null`, `sem_informacao` ou texto inválido viram `null`. */
+function mapDecimal(valor: string | null, estado: EstadoValorGastoDto): number | null {
+  const numero = valor === null ? NaN : Number(valor);
+  return estado === 'disponivel' && Number.isFinite(numero) ? numero : null;
+}
+
 function mapValor(dto: ValorGastoEducacaoDto): ValorGastoModel {
-  const numero = dto.valor === null ? NaN : Number(dto.valor);
-  const valor = dto.estado === 'disponivel' && Number.isFinite(numero) ? numero : null;
+  const valor = mapDecimal(dto.valor, dto.estado);
   return { conta: dto.conta, classificacao: CLASSIFICACOES_EDUCACAO[dto.conta], valor };
 }
 
@@ -50,6 +58,35 @@ export function mapConsultaAnualGastos(
           : null;
       return { ...base, participacao };
     }),
+    ficticio,
+  };
+}
+
+/**
+ * Série temporal (FE23): pontos em ordem crescente e sem ano repetido (fica o primeiro).
+ * Ausência vira `null`, que interrompe a linha; `"0.00"` continua zero.
+ */
+export function mapSerieGastos(
+  dto: SerieGastosEducacaoResponseDto,
+  ficticio: boolean,
+): SerieGastosEducacaoModel {
+  const d = dto.data;
+  const porAno = new Map<number, PontoSerieGastoModel>();
+  for (const p of d.pontos) {
+    if (!porAno.has(p.ano)) porAno.set(p.ano, { ano: p.ano, valor: mapDecimal(p.valor, p.estado) });
+  }
+  return {
+    municipio: { codigo: d.municipio.co_municipio, nome: d.municipio.no_municipio },
+    conta: d.filtros.conta,
+    classificacao: CLASSIFICACOES_EDUCACAO[d.filtros.conta],
+    fonte: { nome: d.fonte.nome, anexo: d.fonte.anexo, dataCarga: d.fonte.data_carga },
+    estagio: d.estagio,
+    recorteContabil: d.recorte_contabil,
+    unidade: d.unidade,
+    cobertura: d.cobertura
+      ? { anoInicio: d.cobertura.ano_inicio, anoFim: d.cobertura.ano_fim }
+      : null,
+    pontos: [...porAno.values()].sort((a, b) => a.ano - b.ano),
     ficticio,
   };
 }

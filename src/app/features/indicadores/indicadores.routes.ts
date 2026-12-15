@@ -171,4 +171,11 @@ export const indicadoresRoutes: Routes = [
         (m) => m.GastosConsultaAnualPageComponent,
       ),
   },
+  {
+    path: 'gastos-educacao/analise-temporal',
+    loadComponent: () =>
+      import('./pages/gastos-educacao/analise-temporal-page/gastos-analise-temporal-page.component').then(
+        (m) => m.GastosAnaliseTemporalPageComponent,
+      ),
+  },
 ];

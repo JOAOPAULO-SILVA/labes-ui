@@ -1,5 +1,5 @@
 <header class="pagina-cabecalho">
-  <a [routerLink]="voltarLink()" class="voltar-link">
+  <a [routerLink]="voltarLink()" [queryParams]="voltarQueryParams()" class="voltar-link">
     <i class="pi pi-arrow-left" aria-hidden="true"></i>
     {{ voltarLabel() }}
   </a>
