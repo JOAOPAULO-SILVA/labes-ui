@@ -5,6 +5,8 @@ import { catchError, delay, map } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 import { ApiConfiguration } from '../../../core/api/api-configuration';
+import { getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet } from '../../../core/api/fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
+import { getFiltrosGastosGastosEducacaoFiltrosGet } from '../../../core/api/fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
 import {
   mapConsultaAnualGastos,
   mapErroGastos,
@@ -34,9 +36,9 @@ import {
 import { LATENCIA_DADOS_FICTICIOS_MS } from './distorcao-idade-serie.facade';
 
 /**
- * Gastos com Educação: com `true`, a tela usa dados fictícios no formato do contrato
- * preliminar da BE19, com o aviso de prévia. Com `false`, consome a API. O padrão vem de
- * `environment.gastosFicticio` (todos os ambientes ficam na prévia até a BE19 ser publicada).
+ * Gastos com Educação, consulta anual: com `false` (padrão em todos os ambientes), a tela
+ * consome a API da BE19. Com `true`, usa dados fictícios no mesmo formato, com o aviso de
+ * prévia (útil sem a API local). O padrão vem de `environment.gastosFicticio`.
  */
 export const GASTOS_DADOS_FICTICIOS = new InjectionToken<boolean>('GASTOS_DADOS_FICTICIOS', {
   providedIn: 'root',
@@ -101,24 +103,24 @@ export class GastosEducacaoFacade {
 
   // Só aqui a facade escolhe entre a API e os dados fictícios; os dois têm o mesmo formato.
 
-  /** `GET /gastos-educacao/filtros?co_municipio=` (BE19, proposta). */
+  /** `GET /gastos-educacao/filtros?co_municipio=` (BE19). */
   private filtros(coMunicipio: number): Observable<FiltrosGastosEducacaoResponseDto> {
     if (this.ficticio) return this.simular(() => gerarExerciciosFicticios(coMunicipio));
-    return this.http.get<FiltrosGastosEducacaoResponseDto>(
-      `${this.apiConfig.rootUrl}/gastos-educacao/filtros`,
-      { params: { co_municipio: coMunicipio } },
-    );
+    return getFiltrosGastosGastosEducacaoFiltrosGet(this.http, this.apiConfig.rootUrl, {
+      co_municipio: coMunicipio,
+    }).pipe(map((resposta) => resposta.body));
   }
 
-  /** `GET /gastos-educacao/municipios/{co_municipio}?ano=` (BE19, proposta). */
+  /** `GET /gastos-educacao/municipios/{co_municipio}?ano=` (BE19). */
   private consultaAnual(
     params: ParametrosConsultaAnualGastos,
   ): Observable<ConsultaAnualGastosResponseDto> {
     if (this.ficticio) return this.simular(() => gerarConsultaAnualFicticia(params));
-    return this.http.get<ConsultaAnualGastosResponseDto>(
-      `${this.apiConfig.rootUrl}/gastos-educacao/municipios/${params.co_municipio}`,
-      { params: { ano: params.ano } },
-    );
+    return getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet(
+      this.http,
+      this.apiConfig.rootUrl,
+      params,
+    ).pipe(map((resposta) => resposta.body));
   }
 
   /** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta=` (BE20, proposta). */
