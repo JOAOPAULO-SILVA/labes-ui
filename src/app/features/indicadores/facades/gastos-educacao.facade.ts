@@ -9,21 +9,27 @@ import {
   mapConsultaAnualGastos,
   mapErroGastos,
   mapExerciciosGastos,
+  mapSerieGastos,
 } from '../mappers/gastos-educacao.mapper';
 import { MUNICIPIOS_SIE } from '../mocks/distorcao-idade-serie.mock';
 import {
   gerarConsultaAnualFicticia,
   gerarExerciciosFicticios,
+  gerarSerieGastosFicticia,
 } from '../mocks/gastos-educacao.mock';
 import {
   ConsultaAnualGastosResponseDto,
   FiltrosGastosEducacaoResponseDto,
   ParametrosConsultaAnualGastos,
+  ParametrosSerieGastos,
+  SerieGastosEducacaoResponseDto,
 } from '../models/gastos-educacao.contrato';
 import {
   ConsultaAnualGastosModel,
+  ContaEducacao,
   ExerciciosGastosModel,
   MunicipioGastosModel,
+  SerieGastosEducacaoModel,
 } from '../models/gastos-educacao.models';
 import { LATENCIA_DADOS_FICTICIOS_MS } from './distorcao-idade-serie.facade';
 
@@ -37,6 +43,15 @@ export const GASTOS_DADOS_FICTICIOS = new InjectionToken<boolean>('GASTOS_DADOS_
   factory: () => environment.gastosFicticio,
 });
 
+/**
+ * Série temporal dos gastos (FE23): flag separada da consulta anual porque a BE20 (#104) pode
+ * ser publicada depois da BE19. O padrão vem de `environment.gastosSerieFicticia`.
+ */
+export const GASTOS_SERIE_DADOS_FICTICIOS = new InjectionToken<boolean>(
+  'GASTOS_SERIE_DADOS_FICTICIOS',
+  { providedIn: 'root', factory: () => environment.gastosSerieFicticia },
+);
+
 /** FE22 (#100): consulta anual dos gastos municipais com Educação (BE19, #99). */
 @Injectable({ providedIn: 'root' })
 export class GastosEducacaoFacade {
@@ -44,9 +59,12 @@ export class GastosEducacaoFacade {
   private readonly http = inject(HttpClient);
   private readonly apiConfig = inject(ApiConfiguration);
   private readonly ficticio = inject(GASTOS_DADOS_FICTICIOS);
+  private readonly serieFicticia = inject(GASTOS_SERIE_DADOS_FICTICIOS);
 
   /** A tela avisa da prévia desde a abertura, antes de qualquer consulta. */
   readonly usaDadosFicticios = this.ficticio;
+  /** Idem, para a série temporal (FE23). */
+  readonly serieUsaDadosFicticios = this.serieFicticia;
 
   /** Os municípios do SIE, os mesmos do seletor das demais áreas. */
   listarMunicipios(): Observable<MunicipioGastosModel[]> {
@@ -73,6 +91,14 @@ export class GastosEducacaoFacade {
     );
   }
 
+  /** FE23 (#105): série anual do município numa classificação (total ou uma subfunção). */
+  obterSerie(coMunicipio: number, conta: ContaEducacao): Observable<SerieGastosEducacaoModel> {
+    return this.serie({ co_municipio: coMunicipio, conta }).pipe(
+      map((dto) => mapSerieGastos(dto, this.serieFicticia)),
+      catchError((erro: unknown) => throwError(() => mapErroGastos(erro))),
+    );
+  }
+
   // Só aqui a facade escolhe entre a API e os dados fictícios; os dois têm o mesmo formato.
 
   /** `GET /gastos-educacao/filtros?co_municipio=` (BE19, proposta). */
@@ -92,6 +118,15 @@ export class GastosEducacaoFacade {
     return this.http.get<ConsultaAnualGastosResponseDto>(
       `${this.apiConfig.rootUrl}/gastos-educacao/municipios/${params.co_municipio}`,
       { params: { ano: params.ano } },
+    );
+  }
+
+  /** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta=` (BE20, proposta). */
+  private serie(params: ParametrosSerieGastos): Observable<SerieGastosEducacaoResponseDto> {
+    if (this.serieFicticia) return this.simular(() => gerarSerieGastosFicticia(params));
+    return this.http.get<SerieGastosEducacaoResponseDto>(
+      `${this.apiConfig.rootUrl}/gastos-educacao/municipios/${params.co_municipio}/serie-temporal`,
+      { params: { conta: params.conta } },
     );
   }
 

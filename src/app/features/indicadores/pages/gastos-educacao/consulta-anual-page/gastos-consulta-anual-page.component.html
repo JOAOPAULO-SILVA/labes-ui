@@ -116,6 +116,17 @@
       </section>
     }
 
+    @if (filtros().municipio; as municipio) {
+      <a
+        class="link-serie"
+        routerLink="/indicadores/gastos-educacao/analise-temporal"
+        [queryParams]="{ municipio }"
+      >
+        <i class="pi pi-chart-line" aria-hidden="true"></i>
+        {{ textos.verEvolucao }}
+      </a>
+    }
+
     @if (descricaoFonte(); as descricao) {
       <p class="fonte-dados">
         <i class="pi pi-database" aria-hidden="true"></i>

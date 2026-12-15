@@ -27,6 +27,8 @@ export const TEXTOS_CONSULTA_ANUAL_GASTOS = {
   semDados:
     'Não há informação de gastos com Educação para este município e exercício na DCA carregada.',
   tituloTabela: 'Gastos por subfunção',
+  /** FE23: abre a série temporal do mesmo município. */
+  verEvolucao: 'Ver evolução anual do município',
   semInformacao: 'Sem informação',
   participacaoIndisponivel: 'Indisponível',
   comoInterpretar:

@@ -5,8 +5,9 @@
  * A tela sempre avisa que são simulados.
  *
  * Municípios e códigos IBGE são os do SIE. Os valores são inventados de forma determinística
- * (o mesmo recorte devolve sempre o mesmo valor), exceto Mocajuba e Belém em 2024, que repetem
- * as amostras oficiais conciliadas no contrato (DCA, Anexo I-E, despesas liquidadas).
+ * (o mesmo recorte devolve sempre o mesmo valor), exceto Mocajuba em 2023 e 2024 e Belém em 2024,
+ * que repetem as amostras oficiais conciliadas no contrato da BE19 e na auditoria da DAD13 (#103)
+ * (DCA, Anexo I-E, despesas liquidadas).
  * Regras fixas para exercitar os estados da interface:
  * - Belém: sem Ensino Superior (12.364) em todos os exercícios, como na amostra oficial;
  * - Abaetetuba, 2023: Ensino Médio com zero declarado (`"0.00"`, 0%);
@@ -16,6 +17,10 @@
  * - Porto de Moz: município sem exercícios carregados (lista vazia);
  * - Breves, 2020: falha do warehouse (503), para exercitar o estado de erro.
  * Município fora do SIE responde 404 com `{ code, message }`, como a BE16.
+ *
+ * A série temporal (FE23) usa os mesmos valores por exercício, então coincide com a consulta
+ * anual: Altamira tem lacuna em 2021, Abaetetuba tem zero no Ensino Médio em 2023 e a série de
+ * Breves falha (503), pois inclui 2020.
  */
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -24,6 +29,8 @@ import {
   ContaEducacaoDto,
   FiltrosGastosEducacaoResponseDto,
   ParametrosConsultaAnualGastos,
+  ParametrosSerieGastos,
+  SerieGastosEducacaoResponseDto,
   SubfuncaoGastosEducacaoDto,
 } from '../models/gastos-educacao.contrato';
 import { MUNICIPIOS_SIE } from './distorcao-idade-serie.mock';
@@ -46,19 +53,29 @@ const MUNICIPIO = {
 /** Valores em centavos; `null` é ausência da conta. */
 type ValoresCentavos = Record<ContaEducacaoDto, number | null>;
 
-/** Amostras oficiais de 2024 conciliadas no contrato da BE19. */
-const AMOSTRAS_OFICIAIS_2024: Readonly<Record<number, ValoresCentavos>> = {
-  [MUNICIPIO.mocajuba]: {
-    '12': 8_132_092_306,
-    '12.361': 6_879_991_683,
-    '12.362': 131_173_256,
-    '12.364': 8_271_535,
+/** Amostras oficiais, por exercício e município: contrato da BE19 (2024) e DAD13 (Mocajuba 2023). */
+const AMOSTRAS_OFICIAIS: Readonly<Record<number, Readonly<Record<number, ValoresCentavos>>>> = {
+  2023: {
+    [MUNICIPIO.mocajuba]: {
+      '12': 8_036_700_192,
+      '12.361': 7_049_054_916,
+      '12.362': 129_368_875,
+      '12.364': 3_375_810,
+    },
   },
-  [MUNICIPIO.belem]: {
-    '12': 86_284_790_251,
-    '12.361': 50_675_714_427,
-    '12.362': 199_176_294,
-    '12.364': null,
+  2024: {
+    [MUNICIPIO.mocajuba]: {
+      '12': 8_132_092_306,
+      '12.361': 6_879_991_683,
+      '12.362': 131_173_256,
+      '12.364': 8_271_535,
+    },
+    [MUNICIPIO.belem]: {
+      '12': 86_284_790_251,
+      '12.361': 50_675_714_427,
+      '12.362': 199_176_294,
+      '12.364': null,
+    },
   },
 };
 
@@ -88,10 +105,41 @@ function semente(...partes: number[]): number {
   return (h % 10_000) / 10_000;
 }
 
+/** Primeira amostra oficial do município (ano e valores), se houver. */
+function ancoraOficial(co: number): { ano: number; valores: ValoresCentavos } | null {
+  const anos = Object.keys(AMOSTRAS_OFICIAIS)
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const ano of anos) {
+    const valores = AMOSTRAS_OFICIAIS[ano][co];
+    if (valores?.['12']) return { ano, valores };
+  }
+  return null;
+}
+
 function valoresFicticios(co: number, ano: number): ValoresCentavos {
-  // Total entre R$ 40 mi e R$ 300 mi, crescendo cerca de 6% ao ano.
-  const base = 4_000_000_000 + Math.round(semente(co) * 26_000_000_000);
+  // Total entre R$ 40 mi e R$ 300 mi, crescendo cerca de 6% ao ano. Com amostra oficial, os anos
+  // simulados partem dela, para a série não ter saltos que a fonte não tem.
+  const ancora = ancoraOficial(co);
+  const base = ancora
+    ? (ancora.valores['12'] ?? 0) / Math.pow(1.06, ancora.ano - 2019)
+    : 4_000_000_000 + Math.round(semente(co) * 26_000_000_000);
   const total = Math.round(base * Math.pow(1.06, ano - 2019) * (0.97 + semente(co, ano) * 0.06));
+  if (ancora) {
+    // As subfunções mantêm a participação da amostra oficial, com variação de até ±10%.
+    const parte = (conta: ContaEducacaoDto): number | null => {
+      const oficial = ancora.valores[conta];
+      if (oficial === null) return null;
+      const fator = 0.9 + semente(co, ano, Number(conta.replace('.', ''))) * 0.2;
+      return Math.round(total * (oficial / (ancora.valores['12'] ?? 1)) * fator);
+    };
+    return {
+      '12': total,
+      '12.361': parte('12.361'),
+      '12.362': parte('12.362'),
+      '12.364': parte('12.364'),
+    };
+  }
   const fundamental = Math.round(total * (0.6 + semente(co, ano, 361) * 0.25));
   const medio = Math.round(total * semente(co, ano, 362) * 0.03);
   const superior =
@@ -100,7 +148,7 @@ function valoresFicticios(co: number, ano: number): ValoresCentavos {
 }
 
 function valoresDoRecorte(co: number, ano: number): ValoresCentavos {
-  const oficial = ano === 2024 ? AMOSTRAS_OFICIAIS_2024[co] : undefined;
+  const oficial = AMOSTRAS_OFICIAIS[ano]?.[co];
   if (oficial) return oficial;
   const valores = valoresFicticios(co, ano);
   if (co === MUNICIPIO.belem) valores['12.364'] = null;
@@ -111,6 +159,16 @@ function valoresDoRecorte(co: number, ano: number): ValoresCentavos {
   }
   return valores;
 }
+
+const erroWarehouse = (): HttpErrorResponse =>
+  erroHttp(503, 'warehouse_unavailable', 'Falha simulada ao consultar o warehouse.');
+
+const FONTE_FICTICIA = {
+  fonte: { nome: 'DCA/Siconfi', anexo: 'I-E', data_carga: '2026-12-07' },
+  estagio: 'liquidada',
+  recorte_contabil: 'recorte_sintetico',
+  unidade: 'BRL',
+} as const;
 
 const paraDecimal = (centavos: number | null): string | null =>
   centavos === null ? null : (centavos / 100).toFixed(2);
@@ -138,9 +196,7 @@ export function gerarConsultaAnualFicticia({
   if (!Number.isInteger(ano) || ano < 1000 || ano > 9999) {
     throw new HttpErrorResponse({ status: 422, error: { detail: 'ano inválido' } });
   }
-  if (co_municipio === MUNICIPIO.breves && ano === 2020) {
-    throw erroHttp(503, 'warehouse_unavailable', 'Falha simulada ao consultar o warehouse.');
-  }
+  if (co_municipio === MUNICIPIO.breves && ano === 2020) throw erroWarehouse();
   const valores = anos.includes(ano)
     ? valoresDoRecorte(co_municipio, ano)
     : { '12': null, '12.361': null, '12.362': null, '12.364': null };
@@ -158,16 +214,42 @@ export function gerarConsultaAnualFicticia({
     data: {
       municipio: { co_municipio, no_municipio: nomeMunicipio(co_municipio) ?? '' },
       filtros: { ano },
-      fonte: { nome: 'DCA/Siconfi', anexo: 'I-E', data_carga: '2026-12-07' },
-      estagio: 'liquidada',
-      recorte_contabil: 'recorte_sintetico',
-      unidade: 'BRL',
+      ...FONTE_FICTICIA,
       total_educacao: {
         conta: '12',
         valor: paraDecimal(total),
         estado: total === null ? 'sem_informacao' : 'disponivel',
       },
       subfuncoes,
+    },
+  };
+}
+
+/** Simula `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta=` (BE20, proposta). */
+export function gerarSerieGastosFicticia({
+  co_municipio,
+  conta,
+}: ParametrosSerieGastos): SerieGastosEducacaoResponseDto {
+  const anos = anosDoMunicipio(co_municipio);
+  if (!(['12', ...SUBFUNCOES] as string[]).includes(conta)) {
+    throw new HttpErrorResponse({ status: 422, error: { detail: 'conta inválida' } });
+  }
+  if (co_municipio === MUNICIPIO.breves) throw erroWarehouse();
+  return {
+    descricao: 'serie_temporal_gastos_educacao',
+    data: {
+      municipio: { co_municipio, no_municipio: nomeMunicipio(co_municipio) ?? '' },
+      filtros: { conta },
+      ...FONTE_FICTICIA,
+      cobertura: anos.length ? { ano_inicio: anos[0], ano_fim: anos[anos.length - 1] } : null,
+      pontos: anos.map((ano) => {
+        const valor = valoresDoRecorte(co_municipio, ano)[conta];
+        return {
+          ano,
+          valor: paraDecimal(valor),
+          estado: valor === null ? 'sem_informacao' : 'disponivel',
+        };
+      }),
     },
   };
 }

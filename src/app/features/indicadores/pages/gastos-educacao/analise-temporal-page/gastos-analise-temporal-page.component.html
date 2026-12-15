@@ -1,0 +1,140 @@
+<div class="analise-temporal-page">
+  <app-pagina-cabecalho
+    [titulo]="textos.titulo"
+    [subtitulo]="textos.subtitulo"
+    voltarLink="/indicadores/gastos-educacao/consulta-anual"
+    [voltarLabel]="textos.voltar"
+    [voltarQueryParams]="{ municipio: filtros().municipio }"
+  />
+
+  @if (ficticio()) {
+    <app-aviso-dados-ficticios [texto]="avisoFicticio" />
+  }
+
+  <app-filtros-analise
+    [campos]="camposSerie"
+    [acoes]="acoesSerie"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicar()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #camposSerie>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupo }}</span>
+      <app-select
+        [id]="'gastos-serie-municipio-select'"
+        [label]="textos.filtros.municipio"
+        [placeholder]="textos.filtros.municipioPlaceholder"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesMunicipio()"
+        [searchable]="true"
+        [showClear]="true"
+        [ngModel]="rascunho().municipio"
+        (ngModelChange)="alterarMunicipio($event)"
+      />
+      <app-select
+        [id]="'gastos-serie-classificacao-select'"
+        [label]="textos.filtros.classificacao"
+        [options]="opcoesClassificacao"
+        [ngModel]="rascunho().conta"
+        (ngModelChange)="alterarClassificacao($event)"
+      />
+    </div>
+  </ng-template>
+
+  <ng-template #acoesSerie>
+    <app-button label="Limpar" variant="secondary" (clicked)="limpar()" />
+    <app-button label="Aplicar" [disabled]="aplicarDesabilitado()" (clicked)="aplicar()" />
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite" [attr.aria-busy]="carregando()">
+    <app-comparacao-grafico
+      [titulo]="tituloGrafico()"
+      [figuraPronta]="visao()?.figura ?? null"
+      [legenda]="[]"
+      altura="400px"
+      [carregando]="carregando()"
+      [descricaoCarregando]="textos.carregando"
+      [mensagem]="mensagemGrafico()"
+      [erro]="!!erro()"
+      [acaoLabel]="podeTentarNovamente() ? 'Tentar novamente' : null"
+      (acao)="tentarNovamente()"
+    />
+
+    @if (carregando()) {
+      <p class="gastos-estado" role="status">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        {{ textos.carregando }}
+      </p>
+    }
+
+    @if (visao(); as v) {
+      @if (v.avisos.length) {
+        <ul class="gastos-avisos" aria-label="Cobertura e limites da comparação">
+          @for (aviso of v.avisos; track aviso) {
+            <li>
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <span>{{ aviso }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (v.linhas.length) {
+        <section class="tabela-taxas" aria-labelledby="tabela-serie-gastos-titulo">
+          <h2 id="tabela-serie-gastos-titulo">{{ textos.tituloTabela }}</h2>
+          <div class="tabela-taxas__rolagem">
+            <table>
+              <caption>
+                {{
+                  v.legendaTabela
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Exercício</th>
+                  <th scope="col" class="tabela-taxas__num">Valor (R$)</th>
+                  <th scope="col" class="tabela-taxas__num">Variação anual</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (linha of v.linhas; track linha.ano) {
+                  <tr>
+                    <th scope="row">
+                      {{ linha.ano }}
+                      @if (linha.observacao; as obs) {
+                        <small>{{ obs }}</small>
+                      }
+                    </th>
+                    <td class="tabela-taxas__num" [class.tabela-taxas__sem-dados]="linha.semValor">
+                      {{ linha.valor }}
+                    </td>
+                    <td class="tabela-taxas__num">{{ linha.variacao }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <p class="fonte-dados">
+        <i class="pi pi-database" aria-hidden="true"></i>
+        {{ v.fonte }}
+      </p>
+    }
+
+    <aside class="como-interpretar" aria-labelledby="como-interpretar-serie-gastos-titulo">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div>
+        <h2 id="como-interpretar-serie-gastos-titulo">Como interpretar</h2>
+        <p>{{ textos.comoInterpretar }}</p>
+      </div>
+    </aside>
+  </div>
+</div>

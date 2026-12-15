@@ -51,3 +51,39 @@ export interface ParametrosConsultaAnualGastos {
   co_municipio: number;
   ano: number;
 }
+
+/**
+ * Contrato PROVISÓRIO da BE20 (Taiga #104), proposto pelo front na FE23 (#105) enquanto a BE20
+ * não publica o seu. Reaproveita o envelope, a fonte e o formato dos valores da BE19 e o padrão
+ * da série temporal da BE17. Ajustar quando o contrato oficial sair.
+ */
+export interface PontoSerieGastosEducacaoDto {
+  ano: number;
+  /** String decimal em reais nominais (`"0.00"` é zero declarado), ou `null` (ausência). */
+  valor: string | null;
+  estado: EstadoValorGastoDto;
+}
+
+export interface SerieGastosEducacaoDataDto {
+  municipio: { co_municipio: number; no_municipio: string };
+  filtros: { conta: ContaEducacaoDto };
+  fonte: { nome: 'DCA/Siconfi'; anexo: 'I-E'; data_carga: string | null };
+  estagio: string;
+  recorte_contabil: string;
+  unidade: 'BRL';
+  /** Intervalo auditado (DAD13, #103) para o município; `null` sem exercícios carregados. */
+  cobertura: { ano_inicio: number; ano_fim: number } | null;
+  /** Um ponto por exercício do intervalo, em ordem crescente, inclusive os sem informação. */
+  pontos: PontoSerieGastosEducacaoDto[];
+}
+
+/** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta={conta}` (proposta). */
+export interface SerieGastosEducacaoResponseDto {
+  descricao: 'serie_temporal_gastos_educacao';
+  data: SerieGastosEducacaoDataDto;
+}
+
+export interface ParametrosSerieGastos {
+  co_municipio: number;
+  conta: ContaEducacaoDto;
+}

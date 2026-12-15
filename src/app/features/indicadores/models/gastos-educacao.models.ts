@@ -52,3 +52,30 @@ export interface ConsultaAnualGastosModel {
   subfuncoes: SubfuncaoGastoModel[];
   ficticio: boolean;
 }
+
+/** Série temporal (H2 #98, FE23 #105). */
+export interface PontoSerieGastoModel {
+  ano: number;
+  /** Reais nominais; `0` é zero declarado e `null` é ausência (lacuna na linha). */
+  valor: number | null;
+}
+
+export interface SerieGastosEducacaoModel {
+  municipio: MunicipioGastosModel;
+  conta: ContaEducacao;
+  classificacao: string;
+  fonte: FonteGastosModel;
+  estagio: string;
+  recorteContabil: string;
+  unidade: 'BRL';
+  /** Intervalo de exercícios carregados; `null` quando o município não tem nenhum. */
+  cobertura: { anoInicio: number; anoFim: number } | null;
+  /** Em ordem crescente de ano, sem repetição. */
+  pontos: PontoSerieGastoModel[];
+  ficticio: boolean;
+}
+
+export const CONTAS_EDUCACAO = Object.keys(CLASSIFICACOES_EDUCACAO) as ContaEducacao[];
+
+export const ehContaEducacao = (valor: unknown): valor is ContaEducacao =>
+  typeof valor === 'string' && (CONTAS_EDUCACAO as string[]).includes(valor);

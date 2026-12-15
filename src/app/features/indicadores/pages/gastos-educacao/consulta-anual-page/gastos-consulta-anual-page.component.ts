@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   Observable,
   Subject,
@@ -76,6 +77,7 @@ const ERROS_RECUPERAVEIS = new Set([
   standalone: true,
   imports: [
     FormsModule,
+    RouterLink,
     AppButtonComponent,
     AppSelectComponent,
     AvisoDadosFicticiosComponent,
@@ -94,6 +96,9 @@ const ERROS_RECUPERAVEIS = new Set([
 export class GastosConsultaAnualPageComponent {
   private readonly facade = inject(GastosEducacaoFacade);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  /** Município vindo da série temporal (FE23): aplica sozinho quando os exercícios chegam. */
+  private aplicarAoCarregarExercicios = false;
 
   protected readonly textos = TEXTOS_CONSULTA_ANUAL_GASTOS;
   protected readonly telaCompacta = injectTelaCompacta();
@@ -211,6 +216,10 @@ export class GastosConsultaAnualPageComponent {
           ...r,
           ano: r.ano !== null && estado.anos.includes(r.ano) ? r.ano : (estado.anos.at(-1) ?? null),
         }));
+        if (this.aplicarAoCarregarExercicios) {
+          this.aplicarAoCarregarExercicios = false;
+          this.aplicar();
+        }
       });
 
     const consulta = computed(() => ({ filtros: this.filtros(), tentativa: this.tentativa() }));
@@ -225,6 +234,12 @@ export class GastosConsultaAnualPageComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((estado) => this.estado.set(estado));
+
+    const municipio = Number(this.route.snapshot.queryParamMap.get('municipio'));
+    if (Number.isInteger(municipio) && municipio > 0) {
+      this.aplicarAoCarregarExercicios = true;
+      this.alterarMunicipio(municipio);
+    }
   }
 
   protected alterarMunicipio(municipio: number | null): void {
