@@ -44,10 +44,15 @@ export function mapConsultaAnualGastos(
   return {
     municipio: { codigo: d.municipio.co_municipio, nome: d.municipio.no_municipio },
     ano: d.filtros.ano,
-    fonte: { nome: d.fonte.nome, anexo: d.fonte.anexo, dataCarga: d.fonte.data_carga },
+    // O OpenAPI da BE19 marca nome, anexo e unidade como opcionais (têm valor fixo no back).
+    fonte: {
+      nome: d.fonte.nome ?? 'DCA/Siconfi',
+      anexo: d.fonte.anexo ?? 'I-E',
+      dataCarga: d.fonte.data_carga,
+    },
     estagio: d.estagio,
     recorteContabil: d.recorte_contabil,
-    unidade: d.unidade,
+    unidade: d.unidade ?? 'BRL',
     total: mapValor(d.total_educacao),
     subfuncoes: d.subfuncoes.map((s) => {
       const base = mapValor(s);

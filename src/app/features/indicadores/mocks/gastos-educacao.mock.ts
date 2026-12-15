@@ -1,6 +1,6 @@
 /**
  * Dados FICTÍCIOS da consulta anual de gastos com Educação, no formato exato do contrato
- * preliminar da BE19 (`models/gastos-educacao.contrato.ts`). Cada função simula uma rota e
+ * da BE19 e no contrato provisório da BE20 (`models/gastos-educacao.contrato.ts`). Cada função simula uma rota e
  * recebe os mesmos parâmetros, então a facade troca a API por estes dados sem mudar mais nada.
  * A tela sempre avisa que são simulados.
  *
@@ -166,7 +166,7 @@ const erroWarehouse = (): HttpErrorResponse =>
 const FONTE_FICTICIA = {
   fonte: { nome: 'DCA/Siconfi', anexo: 'I-E', data_carga: '2026-12-07' },
   estagio: 'liquidada',
-  recorte_contabil: 'recorte_sintetico',
+  recorte_contabil: 'exceto_intraorcamentarias',
   unidade: 'BRL',
 } as const;
 

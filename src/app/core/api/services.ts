@@ -7,3 +7,4 @@ export { ConectividadeService } from './services/conectividade.service';
 export { InfraestruturaService } from './services/infraestrutura.service';
 export { FiltrosService } from './services/filtros.service';
 export { DistorcaoIdadeSerieService } from './services/distorcao-idade-serie.service';
+export { GastosEducacaoService } from './services/gastos-educacao.service';
