@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
 
 import { gerarConsultaAnualFicticia } from '../mocks/gastos-educacao.mock';
-import { ConsultaAnualGastosResponseDto } from '../models/gastos-educacao.contrato';
+import { ConsultaAnualGastosResponse } from '../../../core/api/models/consulta-anual-gastos-response';
 import {
   mapConsultaAnualGastos,
   mapErroGastos,
@@ -10,7 +10,7 @@ import {
 } from './gastos-educacao.mapper';
 
 /** Exemplo sintético do contrato da BE19 (#99). */
-const EXEMPLO_CONTRATO: ConsultaAnualGastosResponseDto = {
+const EXEMPLO_CONTRATO: ConsultaAnualGastosResponse = {
   descricao: 'consulta_anual_gastos_educacao',
   data: {
     municipio: { co_municipio: 1500107, no_municipio: 'Abaetetuba' },

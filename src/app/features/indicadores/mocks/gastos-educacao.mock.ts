@@ -1,6 +1,7 @@
 /**
  * Dados FICTÍCIOS da consulta anual de gastos com Educação, no formato exato do contrato
- * preliminar da BE19 (`models/gastos-educacao.contrato.ts`). Cada função simula uma rota e
+ * da BE19 (cliente gerado em `core/api`). Só são usados com `environment.gastosFicticio`.
+ * Cada função simula uma rota e
  * recebe os mesmos parâmetros, então a facade troca a API por estes dados sem mudar mais nada.
  * A tela sempre avisa que são simulados.
  *
@@ -19,18 +20,16 @@
  */
 import { HttpErrorResponse } from '@angular/common/http';
 
-import {
-  ConsultaAnualGastosResponseDto,
-  ContaEducacaoDto,
-  FiltrosGastosEducacaoResponseDto,
-  ParametrosConsultaAnualGastos,
-  SubfuncaoGastosEducacaoDto,
-} from '../models/gastos-educacao.contrato';
+import { GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params as ParametrosConsultaAnualGastos } from '../../../core/api/fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
+import { ConsultaAnualGastosResponse } from '../../../core/api/models/consulta-anual-gastos-response';
+import { ContaEducacao } from '../../../core/api/models/conta-educacao';
+import { FiltrosGastosResponse } from '../../../core/api/models/filtros-gastos-response';
+import { SubfuncaoGastosEducacao } from '../../../core/api/models/subfuncao-gastos-educacao';
 import { MUNICIPIOS_SIE } from './distorcao-idade-serie.mock';
 
 export const ANOS_GASTOS_FICTICIOS: readonly number[] = [2019, 2020, 2021, 2022, 2023, 2024];
 
-const SUBFUNCOES: readonly ContaEducacaoDto[] = ['12.361', '12.362', '12.364'];
+const SUBFUNCOES: readonly ContaEducacao[] = ['12.361', '12.362', '12.364'];
 
 const MUNICIPIO = {
   abaetetuba: 1500107,
@@ -44,7 +43,7 @@ const MUNICIPIO = {
 } as const;
 
 /** Valores em centavos; `null` é ausência da conta. */
-type ValoresCentavos = Record<ContaEducacaoDto, number | null>;
+type ValoresCentavos = Record<ContaEducacao, number | null>;
 
 /** Amostras oficiais de 2024 conciliadas no contrato da BE19. */
 const AMOSTRAS_OFICIAIS_2024: Readonly<Record<number, ValoresCentavos>> = {
@@ -122,7 +121,7 @@ function participacao(valor: number | null, total: number | null): number | null
 }
 
 /** Simula `GET /gastos-educacao/filtros?co_municipio=`. */
-export function gerarExerciciosFicticios(coMunicipio: number): FiltrosGastosEducacaoResponseDto {
+export function gerarExerciciosFicticios(coMunicipio: number): FiltrosGastosResponse {
   return {
     descricao: 'filtros_gastos_educacao',
     data: { anos: [...anosDoMunicipio(coMunicipio)] },
@@ -133,7 +132,7 @@ export function gerarExerciciosFicticios(coMunicipio: number): FiltrosGastosEduc
 export function gerarConsultaAnualFicticia({
   co_municipio,
   ano,
-}: ParametrosConsultaAnualGastos): ConsultaAnualGastosResponseDto {
+}: ParametrosConsultaAnualGastos): ConsultaAnualGastosResponse {
   const anos = anosDoMunicipio(co_municipio);
   if (!Number.isInteger(ano) || ano < 1000 || ano > 9999) {
     throw new HttpErrorResponse({ status: 422, error: { detail: 'ano inválido' } });
@@ -146,7 +145,7 @@ export function gerarConsultaAnualFicticia({
     : { '12': null, '12.361': null, '12.362': null, '12.364': null };
 
   const total = valores['12'];
-  const subfuncoes: SubfuncaoGastosEducacaoDto[] = SUBFUNCOES.map((conta) => ({
+  const subfuncoes: SubfuncaoGastosEducacao[] = SUBFUNCOES.map((conta) => ({
     conta,
     valor: paraDecimal(valores[conta]),
     estado: valores[conta] === null ? 'sem_informacao' : 'disponivel',
@@ -160,7 +159,7 @@ export function gerarConsultaAnualFicticia({
       filtros: { ano },
       fonte: { nome: 'DCA/Siconfi', anexo: 'I-E', data_carga: '2026-12-07' },
       estagio: 'liquidada',
-      recorte_contabil: 'recorte_sintetico',
+      recorte_contabil: 'exceto_intraorcamentarias',
       unidade: 'BRL',
       total_educacao: {
         conta: '12',

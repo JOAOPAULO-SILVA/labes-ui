@@ -98,7 +98,7 @@ export class GastosConsultaAnualPageComponent {
   protected readonly textos = TEXTOS_CONSULTA_ANUAL_GASTOS;
   protected readonly telaCompacta = injectTelaCompacta();
   protected readonly avisoFicticio =
-    'Os valores desta tela são simulados no formato do contrato preliminar da BE19 e não são despesas oficiais da DCA/Siconfi (exceto as amostras de 2024 de Mocajuba e Belém). Eles serão trocados pelos dados reais quando a API estiver disponível.';
+    'Os valores desta tela são simulados no formato do contrato da BE19 e não são despesas oficiais da DCA/Siconfi (exceto as amostras de 2024 de Mocajuba e Belém). Desative `gastosFicticio` no environment para consultar a API.';
 
   private readonly municipios = toSignal(this.facade.listarMunicipios(), { initialValue: [] });
   protected readonly opcoesMunicipio = computed<AppSelectOption<number>[]>(() =>

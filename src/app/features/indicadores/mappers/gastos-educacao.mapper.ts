@@ -1,8 +1,6 @@
-import {
-  ConsultaAnualGastosResponseDto,
-  FiltrosGastosEducacaoResponseDto,
-  ValorGastoEducacaoDto,
-} from '../models/gastos-educacao.contrato';
+import { ConsultaAnualGastosResponse } from '../../../core/api/models/consulta-anual-gastos-response';
+import { FiltrosGastosResponse } from '../../../core/api/models/filtros-gastos-response';
+import { ValorGastoEducacao } from '../../../core/api/models/valor-gasto-educacao';
 import {
   CLASSIFICACOES_EDUCACAO,
   ConsultaAnualGastosModel,
@@ -14,7 +12,7 @@ import { mapComparacaoEscolaMunicipioErro } from './infraestrutura.mapper';
 
 /** Exercícios do município, sem repetição e em ordem crescente. */
 export function mapExerciciosGastos(
-  dto: FiltrosGastosEducacaoResponseDto,
+  dto: FiltrosGastosResponse,
   ficticio: boolean,
 ): ExerciciosGastosModel {
   const anos = [...new Set(dto.data.anos)].sort((a, b) => a - b);
@@ -22,24 +20,29 @@ export function mapExerciciosGastos(
 }
 
 /** `"0.00"` vira 0 (zero declarado); `null`, `sem_informacao` ou texto inválido viram `null`. */
-function mapValor(dto: ValorGastoEducacaoDto): ValorGastoModel {
+function mapValor(dto: ValorGastoEducacao): ValorGastoModel {
   const numero = dto.valor === null ? NaN : Number(dto.valor);
   const valor = dto.estado === 'disponivel' && Number.isFinite(numero) ? numero : null;
   return { conta: dto.conta, classificacao: CLASSIFICACOES_EDUCACAO[dto.conta], valor };
 }
 
 export function mapConsultaAnualGastos(
-  dto: ConsultaAnualGastosResponseDto,
+  dto: ConsultaAnualGastosResponse,
   ficticio: boolean,
 ): ConsultaAnualGastosModel {
   const d = dto.data;
   return {
     municipio: { codigo: d.municipio.co_municipio, nome: d.municipio.no_municipio },
     ano: d.filtros.ano,
-    fonte: { nome: d.fonte.nome, anexo: d.fonte.anexo, dataCarga: d.fonte.data_carga },
+    // O OpenAPI marca nome, anexo e unidade como opcionais (têm valor fixo no back).
+    fonte: {
+      nome: d.fonte.nome ?? 'DCA/Siconfi',
+      anexo: d.fonte.anexo ?? 'I-E',
+      dataCarga: d.fonte.data_carga,
+    },
     estagio: d.estagio,
     recorteContabil: d.recorte_contabil,
-    unidade: d.unidade,
+    unidade: d.unidade ?? 'BRL',
     total: mapValor(d.total_educacao),
     subfuncoes: d.subfuncoes.map((s) => {
       const base = mapValor(s);
