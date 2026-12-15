@@ -24,10 +24,17 @@ const CLASSIFICACOES: Record<ContaEducacao, string> = {
   '12.364': 'Ensino Superior',
 };
 
-const serie = (
-  pontos: PontoSerieGastoModel[],
-  conta: ContaEducacao = '12',
-): SerieGastosEducacaoModel => ({
+type PontoTeste = Omit<PontoSerieGastoModel, 'disponibilidade'> &
+  Partial<Pick<PontoSerieGastoModel, 'disponibilidade'>>;
+
+/** Sem `disponibilidade`, valor nulo é conta não declarada e o resto é declarado. */
+const comDisponibilidade = (pontos: PontoTeste[]): PontoSerieGastoModel[] =>
+  pontos.map((p) => ({
+    ...p,
+    disponibilidade: p.disponibilidade ?? (p.valor === null ? 'sem_linha' : 'declarado'),
+  }));
+
+const serie = (pontos: PontoTeste[], conta: ContaEducacao = '12'): SerieGastosEducacaoModel => ({
   municipio: { codigo: 1504604, nome: 'Mocajuba' },
   conta,
   classificacao: CLASSIFICACOES[conta],
@@ -38,7 +45,7 @@ const serie = (
   cobertura: pontos.length
     ? { anoInicio: pontos[0].ano, anoFim: pontos[pontos.length - 1].ano }
     : null,
-  pontos,
+  pontos: comDisponibilidade(pontos),
   ficticio: false,
 });
 
@@ -114,12 +121,12 @@ describe('analise-temporal-gastos (FE23)', () => {
     expect(formatarMoedaCompacta(0, escalaMoeda(81_320_923.06))).toBe('R$ 0,00');
   });
 
-  it('a tabela mostra os anos em ordem, valores exatos, lacuna, zero e variação', () => {
+  it('a tabela mostra os anos em ordem, valores exatos, motivo da ausência, zero e variação', () => {
     const linhas = montarLinhasSerieGastos(
       serie([
         { ano: 2022, valor: 100 },
         { ano: 2023, valor: 110 },
-        { ano: 2024, valor: null },
+        { ano: 2024, valor: null, disponibilidade: 'lacuna' },
         { ano: 2025, valor: 0 },
       ]),
     );
@@ -127,17 +134,27 @@ describe('analise-temporal-gastos (FE23)', () => {
     expect(linhas[0]).toMatchObject({ valor: 'R$ 100,00', variacao: '—', observacao: null });
     expect(linhas[1].variacao).toBe('+10,00%');
     expect(linhas[2]).toMatchObject({ valor: 'Sem informação', semValor: true, variacao: '—' });
-    expect(linhas[2].observacao).toContain('lacuna');
+    expect(linhas[2].observacao).toBe('Sem registro na carga do exercício');
     expect(linhas[3]).toMatchObject({ valor: 'R$ 0,00', observacao: 'Zero declarado' });
     expect(montarLinhasSerieGastos(MOCAJUBA)[1].variacao).toBe('+1,19%');
-    // Ano sem informação na ponta da série não é lacuna.
-    const ponta = montarLinhasSerieGastos(
+    // Cada estado da BE20 tem o seu motivo; nenhum vira R$ 0,00.
+    const motivos = montarLinhasSerieGastos(
       serie([
-        { ano: 2022, valor: null },
-        { ano: 2023, valor: 1 },
+        { ano: 2022, valor: null, disponibilidade: 'sem_linha' },
+        { ano: 2023, valor: null, disponibilidade: 'sem_valor' },
+        { ano: 2024, valor: 1 },
+        { ano: 2025, valor: null, disponibilidade: 'anexo_sem_linhas' },
       ]),
     );
-    expect(ponta[0].observacao).toBe('Ano sem informação');
+    expect(motivos.map((l) => l.observacao)).toEqual([
+      'Conta não declarada no exercício',
+      'Conta sem valor publicado',
+      null,
+      'Anexo I-E sem dados no exercício',
+    ]);
+    expect(motivos.filter((l) => l.semValor).map((l) => l.valor)).toEqual(
+      Array(3).fill('Sem informação'),
+    );
   });
 
   it('avisa o intervalo, as lacunas e a limitação de um único exercício', () => {

@@ -54,10 +54,23 @@ export interface ConsultaAnualGastosModel {
 }
 
 /** Série temporal (H2 #98, FE23 #105). */
+
+/**
+ * Estado da classificação no exercício (BE20): só `declarado` tem valor (inclusive zero). Os
+ * demais explicam a ausência, que nunca equivale a R$ 0,00.
+ */
+export type DisponibilidadeSerieGasto =
+  | 'declarado'
+  | 'sem_linha'
+  | 'sem_valor'
+  | 'anexo_sem_linhas'
+  | 'lacuna';
+
 export interface PontoSerieGastoModel {
   ano: number;
   /** Reais nominais; `0` é zero declarado e `null` é ausência (lacuna na linha). */
   valor: number | null;
+  disponibilidade: DisponibilidadeSerieGasto;
 }
 
 export interface SerieGastosEducacaoModel {

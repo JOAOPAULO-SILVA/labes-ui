@@ -1,6 +1,6 @@
 /**
  * Dados FICTÍCIOS da consulta anual de gastos com Educação, no formato exato do contrato
- * da BE19 e no contrato provisório da BE20 (`models/gastos-educacao.contrato.ts`). Cada função simula uma rota e
+ * da BE19 e da BE20 (`models/gastos-educacao.contrato.ts`). Cada função simula uma rota e
  * recebe os mesmos parâmetros, então a facade troca a API por estes dados sem mudar mais nada.
  * A tela sempre avisa que são simulados.
  *
@@ -18,9 +18,11 @@
  * - Breves, 2020: falha do warehouse (503), para exercitar o estado de erro.
  * Município fora do SIE responde 404 com `{ code, message }`, como a BE16.
  *
- * A série temporal (FE23) usa os mesmos valores por exercício, então coincide com a consulta
- * anual: Altamira tem lacuna em 2021, Abaetetuba tem zero no Ensino Médio em 2023 e a série de
- * Breves falha (503), pois inclui 2020.
+ * A série temporal (FE23, contrato da BE20) usa os mesmos valores por exercício, então coincide
+ * com a consulta anual, só no intervalo pedido (2022–2025). Ano fora do catálogo do município é
+ * `lacuna`; exercício sem nenhuma conta é `anexo_sem_linhas`; conta ausente é `sem_linha`.
+ * Abaetetuba tem zero no Ensino Médio em 2023, Belém não tem Ensino Superior e a série de
+ * Breves falha (503).
  */
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -30,6 +32,7 @@ import {
   FiltrosGastosEducacaoResponseDto,
   ParametrosConsultaAnualGastos,
   ParametrosSerieGastos,
+  PontoSerieGastosEducacaoDto,
   SerieGastosEducacaoResponseDto,
   SubfuncaoGastosEducacaoDto,
 } from '../models/gastos-educacao.contrato';
@@ -38,6 +41,14 @@ import { MUNICIPIOS_SIE } from './distorcao-idade-serie.mock';
 export const ANOS_GASTOS_FICTICIOS: readonly number[] = [2019, 2020, 2021, 2022, 2023, 2024];
 
 const SUBFUNCOES: readonly ContaEducacaoDto[] = ['12.361', '12.362', '12.364'];
+
+/** Nomes das classificações como a BE20 devolve em `classificacao.nome`. */
+const CLASSIFICACAO_DCA: Readonly<Record<ContaEducacaoDto, string>> = {
+  '12': 'Educação',
+  '12.361': 'Ensino Fundamental',
+  '12.362': 'Ensino Médio',
+  '12.364': 'Ensino Superior',
+};
 
 const MUNICIPIO = {
   abaetetuba: 1500107,
@@ -225,31 +236,66 @@ export function gerarConsultaAnualFicticia({
   };
 }
 
-/** Simula `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta=` (BE20, proposta). */
+/** Simula `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?ano_inicio=&ano_fim=&conta=` (BE20). */
 export function gerarSerieGastosFicticia({
   co_municipio,
+  ano_inicio,
+  ano_fim,
   conta,
 }: ParametrosSerieGastos): SerieGastosEducacaoResponseDto {
   const anos = anosDoMunicipio(co_municipio);
-  if (!(['12', ...SUBFUNCOES] as string[]).includes(conta)) {
-    throw new HttpErrorResponse({ status: 422, error: { detail: 'conta inválida' } });
+  const intervaloValido =
+    Number.isInteger(ano_inicio) &&
+    Number.isInteger(ano_fim) &&
+    ano_inicio >= 2022 &&
+    ano_fim <= 2025 &&
+    ano_fim > ano_inicio;
+  if (!intervaloValido || !(['12', ...SUBFUNCOES] as string[]).includes(conta)) {
+    throw new HttpErrorResponse({ status: 422, error: { detail: 'parâmetros inválidos' } });
   }
   if (co_municipio === MUNICIPIO.breves) throw erroWarehouse();
+
+  const pontos: PontoSerieGastosEducacaoDto[] = [];
+  for (let ano = ano_inicio; ano <= ano_fim; ano++) {
+    const base = {
+      ano,
+      data_carga: FONTE_FICTICIA.fonte.data_carga,
+      url_dca: `https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=${ano}&id_ente=${co_municipio}&no_anexo=DCA-Anexo+I-E`,
+    };
+    if (!anos.includes(ano)) {
+      pontos.push({
+        ...base,
+        valor: null,
+        disponibilidade: 'lacuna',
+        participacao_percentual: null,
+      });
+      continue;
+    }
+    const valores = valoresDoRecorte(co_municipio, ano);
+    const valor = valores[conta];
+    const anexoVazio = Object.values(valores).every((v) => v === null);
+    pontos.push({
+      ...base,
+      valor: paraDecimal(valor),
+      disponibilidade: valor !== null ? 'declarado' : anexoVazio ? 'anexo_sem_linhas' : 'sem_linha',
+      participacao_percentual: conta === '12' ? null : participacao(valor, valores['12']),
+    });
+  }
+
   return {
     descricao: 'serie_temporal_gastos_educacao',
     data: {
       municipio: { co_municipio, no_municipio: nomeMunicipio(co_municipio) ?? '' },
-      filtros: { conta },
-      ...FONTE_FICTICIA,
-      cobertura: anos.length ? { ano_inicio: anos[0], ano_fim: anos[anos.length - 1] } : null,
-      pontos: anos.map((ano) => {
-        const valor = valoresDoRecorte(co_municipio, ano)[conta];
-        return {
-          ano,
-          valor: paraDecimal(valor),
-          estado: valor === null ? 'sem_informacao' : 'disponivel',
-        };
-      }),
+      filtros: { ano_inicio, ano_fim, conta },
+      classificacao: { conta, nome: CLASSIFICACAO_DCA[conta] },
+      fonte: {
+        nome: 'DCA/Siconfi',
+        anexo: 'I-E',
+        estagio: 'liquidada',
+        recorte_contabil: 'exceto_intraorcamentarias',
+        unidade: 'BRL',
+      },
+      pontos,
     },
   };
 }

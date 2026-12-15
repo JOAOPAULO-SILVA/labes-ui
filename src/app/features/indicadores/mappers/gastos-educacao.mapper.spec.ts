@@ -12,10 +12,12 @@ import {
 } from '../models/gastos-educacao.contrato';
 import { CONTAS_EDUCACAO } from '../models/gastos-educacao.models';
 import {
+  intervaloSerieGastos,
   mapConsultaAnualGastos,
   mapErroGastos,
   mapExerciciosGastos,
   mapSerieGastos,
+  serieGastosSemExercicios,
 } from './gastos-educacao.mapper';
 
 /** Exemplo sintético do contrato da BE19 (#99). */
@@ -135,75 +137,132 @@ describe('gastos-educacao.mock (FE22)', () => {
 
 const MOCAJUBA = 1504604;
 
-const serieDto = (
-  pontos: SerieGastosEducacaoResponseDto['data']['pontos'],
-): SerieGastosEducacaoResponseDto => ({
+type PontoDto = SerieGastosEducacaoResponseDto['data']['pontos'][number];
+
+/** Formato da BE20 (#104), como no exemplo do contrato. */
+const serieDto = (pontos: PontoDto[]): SerieGastosEducacaoResponseDto => ({
   descricao: 'serie_temporal_gastos_educacao',
   data: {
     municipio: { co_municipio: MOCAJUBA, no_municipio: 'Mocajuba' },
-    filtros: { conta: '12.362' },
-    fonte: { nome: 'DCA/Siconfi', anexo: 'I-E', data_carga: '2026-12-07' },
-    estagio: 'liquidada',
-    recorte_contabil: 'recorte_sintetico',
-    unidade: 'BRL',
-    cobertura: { ano_inicio: 2022, ano_fim: 2024 },
+    filtros: { ano_inicio: 2022, ano_fim: 2025, conta: '12.362' },
+    classificacao: { conta: '12.362', nome: 'Ensino Médio' },
+    fonte: {
+      nome: 'DCA/Siconfi',
+      anexo: 'I-E',
+      estagio: 'liquidada',
+      recorte_contabil: 'exceto_intraorcamentarias',
+      unidade: 'BRL',
+    },
     pontos,
   },
 });
 
-describe('mapSerieGastos (FE23)', () => {
-  it('ordena os anos, mantém zero declarado como 0 e ausência como null', () => {
-    const serie = mapSerieGastos(
-      serieDto([
-        { ano: 2024, valor: '1311732.56', estado: 'disponivel' },
-        { ano: 2022, valor: '0.00', estado: 'disponivel' },
-        { ano: 2023, valor: null, estado: 'sem_informacao' },
-      ]),
-      false,
-    );
-    expect(serie.classificacao).toBe('Ensino Médio');
-    expect(serie.cobertura).toEqual({ anoInicio: 2022, anoFim: 2024 });
-    expect(serie.pontos).toEqual([
-      { ano: 2022, valor: 0 },
-      { ano: 2023, valor: null },
-      { ano: 2024, valor: 1311732.56 },
-    ]);
+const COBERTURA_22_25 = { anoInicio: 2022, anoFim: 2025 };
+
+describe('intervaloSerieGastos (FE23)', () => {
+  it('usa o catálogo do município dentro do limite 2022–2025 da BE20', () => {
+    expect(intervaloSerieGastos([2019, 2020, 2022, 2023, 2024])).toEqual({
+      cobertura: { anoInicio: 2022, anoFim: 2024 },
+      consulta: { ano_inicio: 2022, ano_fim: 2024 },
+    });
   });
 
-  it('não aceita valor marcado como sem informação nem ano repetido', () => {
-    const serie = mapSerieGastos(
-      serieDto([
-        { ano: 2023, valor: '10.00', estado: 'sem_informacao' },
-        { ano: 2023, valor: '99.00', estado: 'disponivel' },
-        { ano: 2024, valor: 'abc', estado: 'disponivel' },
-      ]),
-      true,
-    );
-    expect(serie.pontos).toEqual([
-      { ano: 2023, valor: null },
-      { ano: 2024, valor: null },
-    ]);
-    expect(serie.ficticio).toBe(true);
+  it('amplia a consulta com um único exercício, porque a BE20 exige ano_fim > ano_inicio', () => {
+    expect(intervaloSerieGastos([2024])).toEqual({
+      cobertura: { anoInicio: 2024, anoFim: 2024 },
+      consulta: { ano_inicio: 2024, ano_fim: 2025 },
+    });
+    expect(intervaloSerieGastos([2025]).consulta).toEqual({ ano_inicio: 2024, ano_fim: 2025 });
+  });
+
+  it('sem exercícios no limite, não há cobertura', () => {
+    expect(intervaloSerieGastos([]).cobertura).toBeNull();
+    expect(intervaloSerieGastos([2019, 2020]).cobertura).toBeNull();
   });
 });
 
-describe('gastos-educacao.mock, série temporal (FE23)', () => {
+describe('mapSerieGastos (FE23)', () => {
+  it('ordena os anos, mantém zero declarado como 0 e cada ausência com o seu motivo', () => {
+    const serie = mapSerieGastos(
+      serieDto([
+        { ano: 2024, valor: '1311732.56', disponibilidade: 'declarado', data_carga: '2026-12-12' },
+        { ano: 2022, valor: '0.00', disponibilidade: 'declarado', data_carga: '2026-12-10' },
+        { ano: 2023, valor: null, disponibilidade: 'sem_linha' },
+        { ano: 2025, valor: null, disponibilidade: 'anexo_sem_linhas' },
+      ]),
+      false,
+      COBERTURA_22_25,
+    );
+    expect(serie.classificacao).toBe('Ensino Médio');
+    expect(serie.cobertura).toEqual(COBERTURA_22_25);
+    expect(serie.estagio).toBe('liquidada');
+    expect(serie.recorteContabil).toBe('exceto_intraorcamentarias');
+    expect(serie.fonte.dataCarga).toBe('2026-12-12');
+    expect(serie.pontos).toEqual([
+      { ano: 2022, valor: 0, disponibilidade: 'declarado' },
+      { ano: 2023, valor: null, disponibilidade: 'sem_linha' },
+      { ano: 2024, valor: 1311732.56, disponibilidade: 'declarado' },
+      { ano: 2025, valor: null, disponibilidade: 'anexo_sem_linhas' },
+    ]);
+  });
+
+  it('ignora valor fora de "declarado", ano repetido e número inválido', () => {
+    const serie = mapSerieGastos(
+      serieDto([
+        { ano: 2023, valor: '10.00', disponibilidade: 'lacuna' },
+        { ano: 2023, valor: '99.00', disponibilidade: 'declarado' },
+        { ano: 2024, valor: 'abc', disponibilidade: 'declarado' },
+      ]),
+      true,
+      COBERTURA_22_25,
+    );
+    expect(serie.pontos).toEqual([
+      { ano: 2023, valor: null, disponibilidade: 'lacuna' },
+      { ano: 2024, valor: null, disponibilidade: 'sem_valor' },
+    ]);
+    expect(serie.ficticio).toBe(true);
+  });
+
+  it('mostra só os exercícios da cobertura; sem cobertura, a série fica vazia', () => {
+    const pontos: PontoDto[] = [
+      { ano: 2024, valor: '5.00', disponibilidade: 'declarado' },
+      { ano: 2025, valor: null, disponibilidade: 'lacuna' },
+    ];
+    const unico = mapSerieGastos(serieDto(pontos), false, { anoInicio: 2024, anoFim: 2024 });
+    expect(unico.pontos.map((p) => p.ano)).toEqual([2024]);
+    expect(mapSerieGastos(serieDto(pontos), false, null).pontos).toEqual([]);
+  });
+
+  it('município sem exercícios vira série vazia, sem consultar a BE20', () => {
+    const vazia = serieGastosSemExercicios({ codigo: 1505908, nome: 'Porto de Moz' }, '12', false);
+    expect(vazia).toMatchObject({
+      cobertura: null,
+      pontos: [],
+      classificacao: 'Educação (total da função)',
+    });
+  });
+});
+
+const serieFicticia = (co_municipio: number, conta: (typeof CONTAS_EDUCACAO)[number]) =>
+  gerarSerieGastosFicticia({ co_municipio, conta, ano_inicio: 2022, ano_fim: 2025 }).data;
+
+describe('gastos-educacao.mock, série temporal (FE23, contrato da BE20)', () => {
   it('Mocajuba 2023 e 2024 reproduzem a amostra da DAD13 até os centavos', () => {
-    const total = gerarSerieGastosFicticia({ co_municipio: MOCAJUBA, conta: '12' }).data.pontos;
-    const fundamental = gerarSerieGastosFicticia({ co_municipio: MOCAJUBA, conta: '12.361' }).data
-      .pontos;
+    const total = serieFicticia(MOCAJUBA, '12').pontos;
+    const fundamental = serieFicticia(MOCAJUBA, '12.361').pontos;
     expect(total.find((p) => p.ano === 2023)?.valor).toBe('80367001.92');
     expect(total.find((p) => p.ano === 2024)?.valor).toBe('81320923.06');
     expect(fundamental.find((p) => p.ano === 2023)?.valor).toBe('70490549.16');
+    expect(fundamental.find((p) => p.ano === 2024)?.participacao_percentual).toBe(84.6);
   });
 
-  it('coincide com a consulta anual em todos os exercícios e classificações', () => {
+  it('coincide com a consulta anual nos exercícios do catálogo', () => {
     for (const co of [MOCAJUBA, 1500107, 1500602, 1501402]) {
-      const anos = gerarExerciciosFicticios(co).data.anos;
+      const catalogo = gerarExerciciosFicticios(co).data.anos;
       for (const conta of CONTAS_EDUCACAO) {
-        const serie = gerarSerieGastosFicticia({ co_municipio: co, conta }).data;
-        expect(serie.pontos.map((p) => p.ano)).toEqual(anos);
-        for (const ponto of serie.pontos) {
+        const serie = serieFicticia(co, conta);
+        expect(serie.pontos.map((p) => p.ano)).toEqual([2022, 2023, 2024, 2025]);
+        for (const ponto of serie.pontos.filter((p) => catalogo.includes(p.ano))) {
           const anual = gerarConsultaAnualFicticia({ co_municipio: co, ano: ponto.ano }).data;
           const valor =
             conta === '12'
@@ -215,21 +274,26 @@ describe('gastos-educacao.mock, série temporal (FE23)', () => {
     }
   });
 
-  it('cobre lacuna, exercício único, município sem exercícios e falha', () => {
-    const altamira = gerarSerieGastosFicticia({ co_municipio: 1500602, conta: '12' }).data;
-    expect(altamira.pontos.find((p) => p.ano === 2021)).toEqual({
-      ano: 2021,
+  it('marca lacuna fora do catálogo, conta não declarada e zero declarado', () => {
+    expect(serieFicticia(MOCAJUBA, '12').pontos.at(-1)).toMatchObject({
+      ano: 2025,
       valor: null,
-      estado: 'sem_informacao',
+      disponibilidade: 'lacuna',
     });
     expect(
-      gerarSerieGastosFicticia({ co_municipio: 1503101, conta: '12' }).data.pontos,
-    ).toHaveLength(1);
-    const portoDeMoz = gerarSerieGastosFicticia({ co_municipio: 1505908, conta: '12' }).data;
-    expect(portoDeMoz.pontos).toEqual([]);
-    expect(portoDeMoz.cobertura).toBeNull();
-    expect(() => gerarSerieGastosFicticia({ co_municipio: 1501808, conta: '12' })).toThrow(
-      HttpErrorResponse,
-    );
+      serieFicticia(1501402, '12.364').pontos.every((p) => p.disponibilidade !== 'declarado'),
+    ).toBe(true);
+    expect(serieFicticia(1500107, '12.362').pontos.find((p) => p.ano === 2023)).toMatchObject({
+      valor: '0.00',
+      disponibilidade: 'declarado',
+    });
+  });
+
+  it('valida o intervalo como a BE20 e simula a falha de Breves', () => {
+    const pedir = (ano_inicio: number, ano_fim: number) => () =>
+      gerarSerieGastosFicticia({ co_municipio: MOCAJUBA, conta: '12', ano_inicio, ano_fim });
+    expect(pedir(2024, 2024)).toThrow(HttpErrorResponse);
+    expect(pedir(2021, 2024)).toThrow(HttpErrorResponse);
+    expect(() => serieFicticia(1501808, '12')).toThrow(HttpErrorResponse);
   });
 });
