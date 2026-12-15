@@ -26,9 +26,26 @@ describe('IndicadoresCardsComponent (FE17)', () => {
       'Conectividade',
       'Infraestrutura',
       'Distorção Idade-Série',
+      'Gastos com Educação',
     ]);
     expect(el.querySelector('.indicadores-grid--quatro')).not.toBeNull();
   });
+
+  it('FE22: o card "Gastos com Educação" leva à consulta anual', async () => {
+    const el = criar();
+    const card = el.querySelector<HTMLAnchorElement>(
+      'a[aria-label="Abrir indicador de Gastos com Educação"]',
+    );
+    expect(card?.getAttribute('href')).toBe('/indicadores/gastos-educacao');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'indicadores', children: indicadoresRoutes }])],
+    });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/indicadores/gastos-educacao');
+    expect(router.url).toBe('/indicadores/gastos-educacao/consulta-anual');
+  }, 20_000);
 
   it('o card é um link acessível por teclado para a área da distorção', () => {
     const el = criar();

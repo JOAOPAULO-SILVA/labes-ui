@@ -1,0 +1,26 @@
+/* FE22: reaproveita o layout da visão geral da distorção (tabela, fonte, como interpretar). */
+.tabela-taxas .tabela-taxas__num {
+  width: 24%;
+}
+
+.gastos-estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px dashed #cfd9e6;
+  border-radius: 8px;
+  background: #f8fafd;
+  color: var(--sie-color-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.gastos-estado--erro {
+  border: 1px solid #f3b4b4;
+  border-style: solid;
+  background: #fff5f5;
+  color: #9b1c1c;
+}

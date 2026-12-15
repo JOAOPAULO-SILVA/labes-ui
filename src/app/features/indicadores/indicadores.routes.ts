@@ -158,4 +158,17 @@ export const indicadoresRoutes: Routes = [
         (m) => m.DistorcaoComparacaoPageComponent,
       ),
   },
+  {
+    // FE22 (sprint 7, H1 #97): o card "Gastos com Educação" abre a consulta anual.
+    path: 'gastos-educacao',
+    pathMatch: 'full',
+    redirectTo: 'gastos-educacao/consulta-anual',
+  },
+  {
+    path: 'gastos-educacao/consulta-anual',
+    loadComponent: () =>
+      import('./pages/gastos-educacao/consulta-anual-page/gastos-consulta-anual-page.component').then(
+        (m) => m.GastosConsultaAnualPageComponent,
+      ),
+  },
 ];
