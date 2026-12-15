@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import {
   Accessibility,
   ArrowRight,
+  Banknote,
   GraduationCap,
   LucideAngularModule,
   LucideIconData,
@@ -60,6 +61,16 @@ const DEFAULT_INDICADORES: readonly IndicadoresCardItem[] = [
     background: 'rgba(194, 65, 12, 0.12)',
     icon: GraduationCap,
     route: '/indicadores/distorcao-idade-serie',
+    active: true,
+  },
+  {
+    title: 'Gastos com Educação',
+    description:
+      'Consulte a despesa municipal em Educação por exercício e sua distribuição entre Ensino Fundamental, Médio e Superior (DCA/Siconfi).',
+    color: '#0f766e',
+    background: 'rgba(15, 118, 110, 0.12)',
+    icon: Banknote,
+    route: '/indicadores/gastos-educacao',
     active: true,
   },
 ];
