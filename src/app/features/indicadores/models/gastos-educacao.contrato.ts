@@ -4,6 +4,9 @@ import { ContaEducacao } from '../../../core/api/models/conta-educacao';
 import { FiltrosGastosResponse } from '../../../core/api/models/filtros-gastos-response';
 import { SubfuncaoGastosEducacao } from '../../../core/api/models/subfuncao-gastos-educacao';
 import { ValorGastoEducacao } from '../../../core/api/models/valor-gasto-educacao';
+import { GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params } from '../../../core/api/fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
+import { PontoSerieTemporalGastos } from '../../../core/api/models/ponto-serie-temporal-gastos';
+import { SerieTemporalGastosResponse } from '../../../core/api/models/serie-temporal-gastos-response';
 
 /**
  * BE19 (Taiga #99), publicada: os tipos da consulta anual vêm do cliente gerado em `core/api`.
@@ -21,37 +24,13 @@ export type ParametrosConsultaAnualGastos =
   GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params;
 
 /**
- * Contrato PROVISÓRIO da BE20 (Taiga #104), proposto pelo front na FE23 (#105) enquanto a BE20
- * não publica o seu. Reaproveita o envelope, a fonte e o formato dos valores da BE19 e o padrão
- * da série temporal da BE17. Ajustar quando o contrato oficial sair.
+ * BE20 (Taiga #104): série temporal por classificação, no contrato final do labes-api
+ * (PR rbecamend/labes-api#36, `docs/gastos-educacao/BE104_SERIE_TEMPORAL_CLASSIFICACAO.md`).
+ * Os tipos vêm do cliente gerado a partir do `openapi-be104.json` da BE20.
  */
-export interface PontoSerieGastosEducacaoDto {
-  ano: number;
-  /** String decimal em reais nominais (`"0.00"` é zero declarado), ou `null` (ausência). */
-  valor: string | null;
-  estado: EstadoValorGastoDto;
-}
-
-export interface SerieGastosEducacaoDataDto {
-  municipio: { co_municipio: number; no_municipio: string };
-  filtros: { conta: ContaEducacaoDto };
-  fonte: { nome: 'DCA/Siconfi'; anexo: 'I-E'; data_carga: string | null };
-  estagio: string;
-  recorte_contabil: string;
-  unidade: 'BRL';
-  /** Intervalo auditado (DAD13, #103) para o município; `null` sem exercícios carregados. */
-  cobertura: { ano_inicio: number; ano_fim: number } | null;
-  /** Um ponto por exercício do intervalo, em ordem crescente, inclusive os sem informação. */
-  pontos: PontoSerieGastosEducacaoDto[];
-}
-
-/** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta={conta}` (proposta). */
-export interface SerieGastosEducacaoResponseDto {
-  descricao: 'serie_temporal_gastos_educacao';
-  data: SerieGastosEducacaoDataDto;
-}
-
-export interface ParametrosSerieGastos {
-  co_municipio: number;
-  conta: ContaEducacaoDto;
-}
+export type DisponibilidadeSerieGastoDto = PontoSerieTemporalGastos['disponibilidade'];
+export type PontoSerieGastosEducacaoDto = PontoSerieTemporalGastos;
+/** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?ano_inicio=&ano_fim=&conta=`. */
+export type SerieGastosEducacaoResponseDto = SerieTemporalGastosResponse;
+export type ParametrosSerieGastos =
+  GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params;

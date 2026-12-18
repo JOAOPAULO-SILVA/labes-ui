@@ -95,7 +95,7 @@ export class GastosAnaliseTemporalPageComponent {
   protected readonly telaCompacta = injectTelaCompacta();
   protected readonly opcoesClassificacao = OPCOES_CLASSIFICACAO;
   protected readonly avisoFicticio =
-    'Os valores desta série são simulados no formato do contrato provisório da BE20 e não são despesas oficiais da DCA/Siconfi (exceto as amostras de Mocajuba em 2023 e 2024 e de Belém em 2024). Eles serão trocados pelos dados reais quando a API estiver disponível.';
+    'Os valores desta série são simulados no formato do contrato da BE20 e não são despesas oficiais da DCA/Siconfi (exceto as amostras de Mocajuba em 2023 e 2024 e de Belém em 2024). Desative `gastosSerieFicticia` no environment para consultar a API.';
 
   private readonly municipios = toSignal(this.facade.listarMunicipios(), { initialValue: [] });
   protected readonly opcoesMunicipio = computed<AppSelectOption<number>[]>(() =>

@@ -15,6 +15,9 @@ import { getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet } from '../fn/ga
 import { GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params } from '../fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { getFiltrosGastosGastosEducacaoFiltrosGet } from '../fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
 import { GetFiltrosGastosGastosEducacaoFiltrosGet$Params } from '../fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
+import { getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet } from '../fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
+import { GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params } from '../fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
+import { SerieTemporalGastosResponse } from '../models/serie-temporal-gastos-response';
 
 @Injectable({ providedIn: 'root' })
 export class GastosEducacaoService extends BaseService {
@@ -86,6 +89,39 @@ export class GastosEducacaoService extends BaseService {
   getFiltrosGastosGastosEducacaoFiltrosGet(params: GetFiltrosGastosGastosEducacaoFiltrosGet$Params, context?: HttpContext): Promise<FiltrosGastosResponse> {
     const resp = this.getFiltrosGastosGastosEducacaoFiltrosGet$Response(params, context);
     return resp.then((r: StrictHttpResponse<FiltrosGastosResponse>): FiltrosGastosResponse => r.body);
+  }
+
+  /** Path part for operation `getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet()` */
+  static readonly GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGetPath = '/gastos-educacao/municipios/{co_municipio}/serie-temporal';
+
+  /**
+   * Série temporal municipal de gastos com Educação por classificação.
+   *
+   * Retorna uma classificação por vez, preservando os estados de cada exercício.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Response(params: GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params, context?: HttpContext): Promise<StrictHttpResponse<SerieTemporalGastosResponse>> {
+    const obs = getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Série temporal municipal de gastos com Educação por classificação.
+   *
+   * Retorna uma classificação por vez, preservando os estados de cada exercício.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet(params: GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params, context?: HttpContext): Promise<SerieTemporalGastosResponse> {
+    const resp = this.getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Response(params, context);
+    return resp.then((r: StrictHttpResponse<SerieTemporalGastosResponse>): SerieTemporalGastosResponse => r.body);
   }
 
 }

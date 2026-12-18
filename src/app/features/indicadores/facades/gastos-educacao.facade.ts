@@ -1,16 +1,19 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, defer, of, throwError } from 'rxjs';
-import { catchError, delay, map } from 'rxjs/operators';
+import { catchError, delay, map, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 import { ApiConfiguration } from '../../../core/api/api-configuration';
 import { getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet } from '../../../core/api/fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { getFiltrosGastosGastosEducacaoFiltrosGet } from '../../../core/api/fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
+import { getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet } from '../../../core/api/fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
 import {
   mapConsultaAnualGastos,
   mapErroGastos,
+  intervaloSerieGastos,
   mapExerciciosGastos,
+  serieGastosSemExercicios,
   mapSerieGastos,
 } from '../mappers/gastos-educacao.mapper';
 import { MUNICIPIOS_SIE } from '../mocks/distorcao-idade-serie.mock';
@@ -93,10 +96,20 @@ export class GastosEducacaoFacade {
     );
   }
 
-  /** FE23 (#105): série anual do município numa classificação (total ou uma subfunção). */
+  /**
+   * FE23 (#105): série anual do município numa classificação (total ou uma subfunção). O
+   * intervalo sai do catálogo de exercícios do município (BE19), que a BE20 exige explícito.
+   */
   obterSerie(coMunicipio: number, conta: ContaEducacao): Observable<SerieGastosEducacaoModel> {
-    return this.serie({ co_municipio: coMunicipio, conta }).pipe(
-      map((dto) => mapSerieGastos(dto, this.serieFicticia)),
+    return this.catalogoSerie(coMunicipio).pipe(
+      map((dto) => intervaloSerieGastos(dto.data.anos)),
+      switchMap(({ cobertura, consulta }) =>
+        cobertura
+          ? this.serie({ co_municipio: coMunicipio, conta, ...consulta }).pipe(
+              map((dto) => mapSerieGastos(dto, this.serieFicticia, cobertura)),
+            )
+          : of(serieGastosSemExercicios(this.municipio(coMunicipio), conta, this.serieFicticia)),
+      ),
       catchError((erro: unknown) => throwError(() => mapErroGastos(erro))),
     );
   }
@@ -123,13 +136,27 @@ export class GastosEducacaoFacade {
     ).pipe(map((resposta) => resposta.body));
   }
 
-  /** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?conta=` (BE20, proposta). */
+  private municipio(codigo: number): MunicipioGastosModel {
+    const m = MUNICIPIOS_SIE.find((x) => x.co_municipio === codigo);
+    return { codigo, nome: m?.no_municipio ?? '' };
+  }
+
+  /** Catálogo de exercícios para a série: segue a flag da série, não a da consulta anual. */
+  private catalogoSerie(coMunicipio: number): Observable<FiltrosGastosEducacaoResponseDto> {
+    if (this.serieFicticia) return this.simular(() => gerarExerciciosFicticios(coMunicipio));
+    return getFiltrosGastosGastosEducacaoFiltrosGet(this.http, this.apiConfig.rootUrl, {
+      co_municipio: coMunicipio,
+    }).pipe(map((resposta) => resposta.body));
+  }
+
+  /** `GET /gastos-educacao/municipios/{co_municipio}/serie-temporal?ano_inicio=&ano_fim=&conta=` (BE20). */
   private serie(params: ParametrosSerieGastos): Observable<SerieGastosEducacaoResponseDto> {
     if (this.serieFicticia) return this.simular(() => gerarSerieGastosFicticia(params));
-    return this.http.get<SerieGastosEducacaoResponseDto>(
-      `${this.apiConfig.rootUrl}/gastos-educacao/municipios/${params.co_municipio}/serie-temporal`,
-      { params: { conta: params.conta } },
-    );
+    return getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet(
+      this.http,
+      this.apiConfig.rootUrl,
+      params,
+    ).pipe(map((resposta) => resposta.body));
   }
 
   private simular<T>(gerar: () => T): Observable<T> {

@@ -59,8 +59,13 @@ export const TEXTOS_ANALISE_TEMPORAL_GASTOS = {
   tituloTabela: 'Valores por exercício',
   legendaTabela: (classificacao: string, municipio: string) =>
     `${classificacao} · ${municipio} · Reais nominais (R$)`,
-  lacunaTabela: 'Ano sem informação (lacuna)',
-  semInformacaoTabela: 'Ano sem informação',
+  /** Motivo da ausência na tabela, pela `disponibilidade` da BE20. */
+  motivosSemValor: {
+    sem_linha: 'Conta não declarada no exercício',
+    sem_valor: 'Conta sem valor publicado',
+    anexo_sem_linhas: 'Anexo I-E sem dados no exercício',
+    lacuna: 'Sem registro na carga do exercício',
+  },
   zeroTabela: 'Zero declarado',
   comoInterpretar:
     'Os valores são despesas liquidadas em reais nominais, sem correção pela inflação, por isso parte do crescimento entre exercícios pode refletir só a variação de preços. "Sem informação" indica conta não declarada naquele exercício: a linha do gráfico é interrompida e o ano não equivale a R$ 0,00. A variação compara cada exercício com o anterior da mesma classificação.',
@@ -200,9 +205,12 @@ function variacaoAnual(atual: number | null, anterior: number | null | undefined
 /** Tabela ano a ano, em ordem crescente: a leitura acessível dos valores do gráfico. */
 export function montarLinhasSerieGastos(serie: SerieGastosEducacaoModel): LinhaSerieGastosModel[] {
   const t = TEXTOS_ANALISE_TEMPORAL_GASTOS;
-  const lacunas = new Set(anosComLacuna(serie));
   const observacao = (p: PontoSerieGastoModel): string | null => {
-    if (p.valor === null) return lacunas.has(p.ano) ? t.lacunaTabela : t.semInformacaoTabela;
+    if (p.valor === null) {
+      return p.disponibilidade === 'declarado'
+        ? t.motivosSemValor.sem_valor
+        : t.motivosSemValor[p.disponibilidade];
+    }
     return p.valor === 0 ? t.zeroTabela : null;
   };
   return serie.pontos.map((p, i) => ({

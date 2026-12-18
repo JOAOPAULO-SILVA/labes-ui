@@ -17,9 +17,19 @@ import { GastosAnaliseTemporalPageComponent } from './gastos-analise-temporal-pa
 const MOCAJUBA = 1504604;
 const BELEM = 1501402;
 
+type PontoTeste = Omit<PontoSerieGastoModel, 'disponibilidade'> &
+  Partial<Pick<PontoSerieGastoModel, 'disponibilidade'>>;
+
+/** Sem `disponibilidade`, valor nulo é conta não declarada e o resto é declarado. */
+const comDisponibilidade = (pontos: PontoTeste[]): PontoSerieGastoModel[] =>
+  pontos.map((p) => ({
+    ...p,
+    disponibilidade: p.disponibilidade ?? (p.valor === null ? 'sem_linha' : 'declarado'),
+  }));
+
 const serie = (
   conta: ContaEducacao,
-  pontos: PontoSerieGastoModel[],
+  pontos: PontoTeste[],
   nome = 'Mocajuba',
 ): SerieGastosEducacaoModel => ({
   municipio: { codigo: MOCAJUBA, nome },
@@ -32,7 +42,7 @@ const serie = (
   cobertura: pontos.length
     ? { anoInicio: pontos[0].ano, anoFim: pontos[pontos.length - 1].ano }
     : null,
-  pontos,
+  pontos: comDisponibilidade(pontos),
   ficticio: false,
 });
 
