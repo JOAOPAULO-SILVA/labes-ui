@@ -5,6 +5,6 @@ export const environment = {
   distorcaoFicticia: false,
   /** Gastos com Educação (FE22): `false` consome a BE19 (#99), já publicada. */
   gastosFicticio: false,
-  /** Gastos com Educação, série temporal (FE23): prévia fictícia até a BE20 (#104) ser publicada. */
-  gastosSerieFicticia: true,
+  /** Gastos com Educação, série temporal (FE23): `false` consome a BE20 (#104), já publicada. */
+  gastosSerieFicticia: false,
 } as const;
