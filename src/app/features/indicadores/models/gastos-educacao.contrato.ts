@@ -1,3 +1,7 @@
+import { GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params } from '../../../core/api/fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
+import { ComparacaoAnualEscola } from '../../../core/api/models/comparacao-anual-escola';
+import { GastosEscolaResponse } from '../../../core/api/models/gastos-escola-response';
+import { ReferenciaPares } from '../../../core/api/models/referencia-pares';
 import { GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params } from '../../../core/api/fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { ConsultaAnualGastosResponse } from '../../../core/api/models/consulta-anual-gastos-response';
 import { ContaEducacao } from '../../../core/api/models/conta-educacao';
@@ -34,3 +38,15 @@ export type PontoSerieGastosEducacaoDto = PontoSerieTemporalGastos;
 export type SerieGastosEducacaoResponseDto = SerieTemporalGastosResponse;
 export type ParametrosSerieGastos =
   GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params;
+
+/**
+ * BE21 (Taiga #115): gastos municipais e regionais e o indicador da escola. Contrato da branch
+ * `feature/SIE-115-comparacao-gastos-escola` do labes-api
+ * (`docs/gastos-educacao/BE21_COMPARACAO_ESCOLA.md`), ainda não publicado no Render.
+ */
+export type GastosEscolaResponseDto = GastosEscolaResponse;
+export type ComparacaoAnualEscolaDto = ComparacaoAnualEscola;
+export type ReferenciaParesDto = ReferenciaPares;
+/** `GET /gastos-educacao/escolas/{co_entidade}/comparacao?ano_inicio=&ano_fim=&conta=&indicador=`. */
+export type ParametrosGastosEscola =
+  GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params;

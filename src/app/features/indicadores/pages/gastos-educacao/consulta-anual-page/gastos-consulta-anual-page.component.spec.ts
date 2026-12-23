@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -152,6 +152,32 @@ describe('GastosConsultaAnualPageComponent (FE22)', () => {
     render();
     expect(pagina.aplicarDesabilitado()).toBe(true);
     expect(texto()).toContain('Não há exercícios carregados para este município.');
+  });
+
+  it('"Aplicar" e "Limpar" guardam o município na URL, para as abas manterem a consulta', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    pagina.alterarMunicipio(MOCAJUBA);
+    pagina.aplicar();
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: { municipio: MOCAJUBA },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      }),
+    );
+    pagina.limpar();
+    expect(navigate).toHaveBeenLastCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { municipio: null } }),
+    );
+  });
+
+  it('mostra as abas das três visões de Gastos com Educação', () => {
+    const abas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a')].map((a) =>
+      a.textContent?.trim(),
+    );
+    expect(abas).toEqual(['Consulta anual', 'Análise temporal', 'Análise por Escola']);
   });
 
   it('"Limpar" volta ao estado inicial', () => {

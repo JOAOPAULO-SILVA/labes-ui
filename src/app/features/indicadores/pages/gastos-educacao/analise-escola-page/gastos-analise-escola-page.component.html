@@ -1,0 +1,221 @@
+<div class="analise-temporal-page">
+  <app-abas-analise-temporal
+    [abas]="abas"
+    [preservarConsulta]="true"
+    rotuloNavegacao="Visões de Gastos com Educação"
+  />
+
+  <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
+
+  @if (ficticio()) {
+    <app-aviso-dados-ficticios [texto]="avisoFicticio" />
+  }
+
+  <aside class="aviso-municipal" aria-labelledby="aviso-municipal-titulo">
+    <i class="pi pi-building-columns" aria-hidden="true"></i>
+    <div>
+      <h2 id="aviso-municipal-titulo">{{ textos.avisoMunicipal.titulo }}</h2>
+      <p>{{ textos.avisoMunicipal.texto }}</p>
+    </div>
+  </aside>
+
+  <app-filtros-analise
+    [campos]="camposEscola"
+    [acoes]="acoesEscola"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicar()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #camposEscola>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoEscola }}</span>
+      <app-select
+        [id]="'gastos-escola-municipio-select'"
+        [label]="textos.filtros.municipio"
+        [placeholder]="textos.filtros.municipioPlaceholder"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesMunicipio()"
+        [searchable]="true"
+        [showClear]="true"
+        [ngModel]="rascunho().municipio"
+        (ngModelChange)="alterarMunicipio($event)"
+      />
+      <app-select
+        [id]="'gastos-escola-escola-select'"
+        [label]="textos.filtros.escola"
+        [placeholder]="placeholderEscola()"
+        searchPlaceholder="Buscar por nome ou código INEP"
+        emptyMessage="Nenhuma escola municipal encontrada"
+        [options]="opcoesEscola()"
+        [searchable]="true"
+        [showClear]="true"
+        [loading]="carregandoEscolas()"
+        [disabled]="rascunho().municipio === null"
+        [hint]="textos.filtros.dicaEscolas"
+        [ngModel]="rascunho().escola"
+        (ngModelChange)="alterarEscola($event)"
+      />
+    </div>
+
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoPeriodo }}</span>
+      <app-range-slider
+        [label]="textos.filtros.periodo"
+        [hint]="textos.filtros.periodoDica"
+        [min]="limitesAnos[0]"
+        [max]="limitesAnos[1]"
+        [minimoInclusivo]="2"
+        [ngModel]="rascunho().anos"
+        (ngModelChange)="alterarAnos($event)"
+      />
+    </div>
+
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoComparacao }}</span>
+      <app-select
+        [id]="'gastos-escola-conta-select'"
+        [label]="textos.filtros.classificacao"
+        [options]="opcoesConta"
+        [ngModel]="rascunho().conta"
+        (ngModelChange)="alterarConta($event)"
+      />
+      <app-select
+        [id]="'gastos-escola-indicador-select'"
+        [label]="textos.filtros.indicador"
+        [options]="opcoesIndicador"
+        [ngModel]="rascunho().indicador"
+        (ngModelChange)="alterarIndicador($event)"
+      />
+    </div>
+  </ng-template>
+
+  <ng-template #acoesEscola>
+    <app-button label="Limpar" variant="secondary" (clicked)="limpar()" />
+    <app-button label="Aplicar" [disabled]="aplicarDesabilitado()" (clicked)="aplicar()" />
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite" [attr.aria-busy]="carregando()">
+    @if (visao(); as v) {
+      <p class="contexto-escola">
+        <i class="pi pi-map-marker" aria-hidden="true"></i>
+        {{ v.contexto }}
+      </p>
+    }
+
+    <app-comparacao-grafico
+      [titulo]="tituloGasto()"
+      [figuraPronta]="visao()?.figuraGasto ?? null"
+      [legenda]="visao()?.legendaGasto ?? []"
+      altura="360px"
+      [carregando]="carregando()"
+      [descricaoCarregando]="textos.carregando"
+      [mensagem]="mensagemGasto()"
+      [erro]="!!erro()"
+      [acaoLabel]="podeTentarNovamente() ? 'Tentar novamente' : null"
+      (acao)="tentarNovamente()"
+    />
+
+    <app-comparacao-grafico
+      [titulo]="tituloIndicador()"
+      [figuraPronta]="visao()?.figuraIndicador ?? null"
+      [legenda]="visao() ? legendaIndicador : []"
+      altura="360px"
+      [carregando]="carregando()"
+      [descricaoCarregando]="textos.carregando"
+      [mensagem]="mensagemIndicador()"
+      [erro]="!!erro()"
+      [acaoLabel]="null"
+    />
+
+    @if (visao(); as v) {
+      @if (v.avisos.length) {
+        <ul class="gastos-avisos" aria-label="Cobertura e limites da comparação">
+          @for (aviso of v.avisos; track aviso) {
+            <li>
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <span>{{ aviso }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      <section class="tabela-taxas" aria-labelledby="tabela-gastos-escola-titulo">
+        <h2 id="tabela-gastos-escola-titulo">{{ textos.tituloTabela }}</h2>
+        <div class="tabela-taxas__rolagem">
+          <table class="tabela-gastos-escola">
+            <caption>
+              {{
+                v.legendaTabela
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Exercício</th>
+                <th scope="col" class="tabela-taxas__num">Despesa do município</th>
+                <th scope="col" class="tabela-taxas__num">Média regional</th>
+                <th scope="col" class="tabela-taxas__num">Índice da escola</th>
+                <th scope="col" class="tabela-taxas__num">Demais escolas</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of v.linhas; track linha.ano) {
+                <tr>
+                  <th scope="row">
+                    {{ linha.ano }}
+                    @if (!linha.comparavel) {
+                      <small>Comparação incompleta</small>
+                    }
+                  </th>
+                  <td class="tabela-taxas__num" [class.tabela-taxas__sem-dados]="linha.gastoObs">
+                    {{ linha.gasto }}
+                    @if (linha.gastoObs; as obs) {
+                      <small>{{ obs }}</small>
+                    }
+                  </td>
+                  <td class="tabela-taxas__num">
+                    {{ linha.regional }}
+                    <small>{{ linha.regionalObs }}</small>
+                  </td>
+                  <td class="tabela-taxas__num" [class.tabela-taxas__sem-dados]="linha.indiceObs">
+                    {{ linha.indice }}
+                    @if (linha.indiceObs; as obs) {
+                      <small>{{ obs }}</small>
+                    }
+                  </td>
+                  <td class="tabela-taxas__num">
+                    {{ linha.rede }}
+                    @if (linha.redeObs; as obs) {
+                      <small>{{ obs }}</small>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <ul class="fonte-dados fonte-dados--lista" aria-label="Fontes">
+        @for (fonte of v.fontes; track fonte) {
+          <li>
+            <i class="pi pi-database" aria-hidden="true"></i>
+            {{ fonte }}
+          </li>
+        }
+      </ul>
+    }
+
+    <aside class="como-interpretar" aria-labelledby="como-interpretar-gastos-escola-titulo">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div>
+        <h2 id="como-interpretar-gastos-escola-titulo">Como interpretar</h2>
+        <p>{{ textos.comoInterpretar }}</p>
+      </div>
+    </aside>
+  </div>
+</div>

@@ -14,6 +14,7 @@ import { Observable, catchError, distinctUntilChanged, map, of, startWith, switc
 import { AppButtonComponent } from '../../../../../shared/ui/button/app-button.component';
 import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
+import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
 import { AvisoDadosFicticiosComponent } from '../../../components/aviso-dados-ficticios/aviso-dados-ficticios.component';
 import { ComparacaoGraficoComponent } from '../../../components/comparacao-grafico/comparacao-grafico.component';
 import { FiltrosAnaliseComponent } from '../../../components/filtros-analise/filtros-analise.component';
@@ -27,6 +28,7 @@ import {
 } from '../../../models/gastos-educacao.models';
 import { ErroComparacaoMunicipioModel } from '../../../models/infraestrutura.models';
 import { injectTelaCompacta } from '../../../utils/tela-compacta';
+import { ABAS_GASTOS_EDUCACAO } from '../abas-gastos-educacao';
 import {
   OPCOES_CLASSIFICACAO,
   TEXTOS_ANALISE_TEMPORAL_GASTOS,
@@ -69,6 +71,7 @@ const ERROS_RECUPERAVEIS = new Set([
   standalone: true,
   imports: [
     FormsModule,
+    AbasAnaliseTemporalComponent,
     AppButtonComponent,
     AppSelectComponent,
     AvisoDadosFicticiosComponent,
@@ -92,6 +95,7 @@ export class GastosAnaliseTemporalPageComponent {
   private readonly router = inject(Router);
 
   protected readonly textos = TEXTOS_ANALISE_TEMPORAL_GASTOS;
+  protected readonly abas = ABAS_GASTOS_EDUCACAO;
   protected readonly telaCompacta = injectTelaCompacta();
   protected readonly opcoesClassificacao = OPCOES_CLASSIFICACAO;
   protected readonly avisoFicticio =

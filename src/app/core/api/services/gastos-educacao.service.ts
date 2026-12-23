@@ -11,6 +11,9 @@ import { StrictHttpResponse } from '../strict-http-response';
 
 import { ConsultaAnualGastosResponse } from '../models/consulta-anual-gastos-response';
 import { FiltrosGastosResponse } from '../models/filtros-gastos-response';
+import { GastosEscolaResponse } from '../models/gastos-escola-response';
+import { getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet } from '../fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
+import { GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params } from '../fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
 import { getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet } from '../fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params } from '../fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { getFiltrosGastosGastosEducacaoFiltrosGet } from '../fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
@@ -122,6 +125,39 @@ export class GastosEducacaoService extends BaseService {
   getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet(params: GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params, context?: HttpContext): Promise<SerieTemporalGastosResponse> {
     const resp = this.getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Response(params, context);
     return resp.then((r: StrictHttpResponse<SerieTemporalGastosResponse>): SerieTemporalGastosResponse => r.body);
+  }
+
+  /** Path part for operation `getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet()` */
+  static readonly GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGetPath = '/gastos-educacao/escolas/{co_entidade}/comparacao';
+
+  /**
+   * Gastos municipais e regionais e indicadores por escola.
+   *
+   * A despesa é municipal. A comparação com a escola é descritiva, sem rateio ou inferência causal.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Response(params: GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params, context?: HttpContext): Promise<StrictHttpResponse<GastosEscolaResponse>> {
+    const obs = getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Gastos municipais e regionais e indicadores por escola.
+   *
+   * A despesa é municipal. A comparação com a escola é descritiva, sem rateio ou inferência causal.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet(params: GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params, context?: HttpContext): Promise<GastosEscolaResponse> {
+    const resp = this.getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Response(params, context);
+    return resp.then((r: StrictHttpResponse<GastosEscolaResponse>): GastosEscolaResponse => r.body);
   }
 
 }

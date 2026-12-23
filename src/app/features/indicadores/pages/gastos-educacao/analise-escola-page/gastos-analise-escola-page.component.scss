@@ -1,0 +1,66 @@
+/* FE24: reaproveita o layout das demais telas de Gastos com Educação (FE22 e FE23). */
+.aviso-municipal {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #c9dcf5;
+  border-left: 4px solid var(--sie-color-primary);
+  border-radius: 8px;
+  background: #f5f9ff;
+
+  i {
+    margin-top: 2px;
+    color: var(--sie-color-primary);
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    color: #17213d;
+    font-size: 0.9rem;
+    font-weight: 900;
+  }
+
+  p {
+    margin: 0;
+    color: var(--sie-color-text);
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+}
+
+.contexto-escola {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #17213d;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+
+  i {
+    color: var(--sie-color-primary);
+  }
+}
+
+/* Cinco colunas: a primeira (exercício) fica estreita e as quatro de valores dividem o resto. */
+.tabela-gastos-escola .tabela-taxas__num {
+  width: 22%;
+}
+
+.fonte-dados--lista {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+}

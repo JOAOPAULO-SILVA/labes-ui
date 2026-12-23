@@ -1,0 +1,186 @@
+{
+  "_origem": "Respostas reais da rota da BE21 (#115), branch feature/SIE-115-comparacao-gastos-escola (d7b03b7), com a fixture de teste do back: matriz DCA real e escolas sintéticas (15000001 a 15000003 em Mocajuba, 15000004 em Bragança).",
+  "completa": {
+    "descricao": "gastos_educacao_escola",
+    "data": {
+      "filtros": {
+        "co_entidade": 15000001,
+        "ano_inicio": 2024,
+        "ano_fim": 2025,
+        "conta": "12.361",
+        "indicador": "infraestrutura"
+      },
+      "no_entidade": "Escola teste",
+      "municipio": {
+        "co_municipio": 1504604,
+        "no_municipio": "Mocajuba"
+      },
+      "regiao_imediata": "Cametá",
+      "fonte_territorial": "IBGE, Divisão Regional do Brasil 2017, recorte do SIE",
+      "fonte_escolar": "Censo Escolar/INEP, perfis anuais e indicadores binários de presença",
+      "fonte_financeira": {
+        "nome": "DCA/Siconfi",
+        "anexo": "I-E",
+        "estagio": "liquidada",
+        "recorte_contabil": "exceto_intraorcamentarias",
+        "unidade": "BRL"
+      },
+      "pontos": [
+        {
+          "gasto_municipal": {
+            "ano": 2024,
+            "valor": "68799916.83",
+            "disponibilidade": "declarado",
+            "participacao_percentual": 84.6,
+            "data_carga": "2026-12-12",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "145951631.99",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": "100",
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "50.00",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 2,
+            "pares_elegiveis": 2
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2025,
+            "valor": null,
+            "disponibilidade": "anexo_sem_linhas",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-12",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2025&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "111995761.10",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": null,
+          "situacao_escola": "sem_dados",
+          "referencia_escolas": {
+            "media": null,
+            "unidade": "%",
+            "disponibilidade": "sem_pares_validos",
+            "pares_validos": 0,
+            "pares_elegiveis": 2
+          },
+          "comparavel": false
+        }
+      ]
+    }
+  },
+  "semPares": {
+    "descricao": "gastos_educacao_escola",
+    "data": {
+      "filtros": {
+        "co_entidade": 15000004,
+        "ano_inicio": 2024,
+        "ano_fim": 2025,
+        "conta": "12",
+        "indicador": "infraestrutura"
+      },
+      "no_entidade": "Escola teste",
+      "municipio": {
+        "co_municipio": 1501709,
+        "no_municipio": "Bragança"
+      },
+      "regiao_imediata": "Bragança",
+      "fonte_territorial": "IBGE, Divisão Regional do Brasil 2017, recorte do SIE",
+      "fonte_escolar": "Censo Escolar/INEP, perfis anuais e indicadores binários de presença",
+      "fonte_financeira": {
+        "nome": "DCA/Siconfi",
+        "anexo": "I-E",
+        "estagio": "liquidada",
+        "recorte_contabil": "exceto_intraorcamentarias",
+        "unidade": "BRL"
+      },
+      "pontos": [
+        {
+          "gasto_municipal": {
+            "ano": 2024,
+            "valor": "198818033.77",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-12",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo+I-E&id_ente=1501709"
+          },
+          "referencia_regional": {
+            "media": null,
+            "unidade": "BRL",
+            "disponibilidade": "sem_pares",
+            "pares_validos": 0,
+            "pares_elegiveis": 0
+          },
+          "municipios_com_dados": [],
+          "indicador_escola_percentual": null,
+          "situacao_escola": "sem_dados",
+          "referencia_escolas": {
+            "media": null,
+            "unidade": "%",
+            "disponibilidade": "sem_pares",
+            "pares_validos": 0,
+            "pares_elegiveis": 0
+          },
+          "comparavel": false
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2025,
+            "valor": "209533330.71",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-12",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2025&no_anexo=DCA-Anexo+I-E&id_ente=1501709"
+          },
+          "referencia_regional": {
+            "media": null,
+            "unidade": "BRL",
+            "disponibilidade": "sem_pares",
+            "pares_validos": 0,
+            "pares_elegiveis": 0
+          },
+          "municipios_com_dados": [],
+          "indicador_escola_percentual": null,
+          "situacao_escola": "sem_dados",
+          "referencia_escolas": {
+            "media": null,
+            "unidade": "%",
+            "disponibilidade": "sem_pares",
+            "pares_validos": 0,
+            "pares_elegiveis": 0
+          },
+          "comparavel": false
+        }
+      ]
+    }
+  },
+  "erro404": {
+    "status": 404,
+    "corpo": {
+      "code": "not_found",
+      "message": "Escola sem vínculo elegível no período."
+    }
+  },
+  "erro422": {
+    "status": 422,
+    "corpo": {
+      "detail": "Selecione pelo menos dois exercícios em ordem crescente."
+    }
+  }
+}

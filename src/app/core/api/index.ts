@@ -20,11 +20,14 @@ export type { AppSchemasInfraestruturaMapaData } from './models/app-schemas-infr
 export type { AppSchemasInfraestruturaMapaPonto } from './models/app-schemas-infraestrutura-mapa-ponto';
 export type { AppSchemasInfraestruturaMapaResponse } from './models/app-schemas-infraestrutura-mapa-response';
 export type { ClassificacaoSerieGastos } from './models/classificacao-serie-gastos';
+export type { ComparacaoAnualEscola } from './models/comparacao-anual-escola';
+export type { ComparacaoGastosEscola } from './models/comparacao-gastos-escola';
 export type { ComparacaoInfraestruturaData } from './models/comparacao-infraestrutura-data';
 export type { ComparacaoInfraestruturaResponse } from './models/comparacao-infraestrutura-response';
 export type { ComposicaoMunicipalIndicadorInfraestrutura } from './models/composicao-municipal-indicador-infraestrutura';
 export type { ConsultaAnualGastosData } from './models/consulta-anual-gastos-data';
 export type { ConsultaAnualGastosResponse } from './models/consulta-anual-gastos-response';
+export type { ConsultaGastosEscola } from './models/consulta-gastos-escola';
 export type { ContaEducacao } from './models/conta-educacao';
 export type { DependenciaTdi } from './models/dependencia-tdi';
 export type { ErroComparacaoInfraestruturaResponse } from './models/erro-comparacao-infraestrutura-response';
@@ -49,6 +52,7 @@ export type { FiltrosVisaoTemporalMunicipioInfraestrutura } from './models/filtr
 export type { FonteGastosEducacao } from './models/fonte-gastos-educacao';
 export type { FonteSerieTemporalGastos } from './models/fonte-serie-temporal-gastos';
 export type { FonteTdi } from './models/fonte-tdi';
+export type { GastosEscolaResponse } from './models/gastos-escola-response';
 export type { Grafico } from './models/grafico';
 export type { HttpValidationError } from './models/http-validation-error';
 export type { IndicadorCatalogoTdi } from './models/indicador-catalogo-tdi';
@@ -75,6 +79,7 @@ export type { PontoSerieTemporalGastos } from './models/ponto-serie-temporal-gas
 export type { PontoTemporalTdi } from './models/ponto-temporal-tdi';
 export type { PontoVisaoTemporalMunicipioInfraestrutura } from './models/ponto-visao-temporal-municipio-infraestrutura';
 export type { ProvenienciaTdi } from './models/proveniencia-tdi';
+export type { ReferenciaPares } from './models/referencia-pares';
 export type { SerieTemporalGastosData } from './models/serie-temporal-gastos-data';
 export type { SerieTemporalGastosResponse } from './models/serie-temporal-gastos-response';
 export type { SerieTemporalTdiData } from './models/serie-temporal-tdi-data';
@@ -141,3 +146,5 @@ export type { GetFiltrosGastosGastosEducacaoFiltrosGet$Params as GetFiltrosGasto
 export { getFiltrosGastosGastosEducacaoFiltrosGet as getFiltrosGastosGastosEducacaoFiltrosGet } from './fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
 export type { GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params as GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params } from './fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
 export { getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet as getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet } from './fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
+export type { GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params as GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params } from './fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
+export { getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet as getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet } from './fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';

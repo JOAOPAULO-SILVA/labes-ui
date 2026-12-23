@@ -129,7 +129,7 @@ export function serieGastosSemExercicios(
 }
 
 /** Data de carga mais recente entre os pontos (AAAA-MM-DD), ou `null` sem nenhuma. */
-function cargaMaisRecente(datas: readonly (string | null | undefined)[]): string | null {
+export function cargaMaisRecente(datas: readonly (string | null | undefined)[]): string | null {
   const validas = datas.filter((d): d is string => !!d).sort();
   return validas.at(-1) ?? null;
 }
