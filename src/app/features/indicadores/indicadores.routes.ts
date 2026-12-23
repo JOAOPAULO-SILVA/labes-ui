@@ -2,8 +2,9 @@ import { Type } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import {
+  AreaComApiPropria,
   FonteFiltrosArea,
-  provideAnaliseTemporalFicticia,
+  provideAnaliseTemporalDaArea,
 } from './facades/analise-temporal-area.facade';
 import { AcessibilidadeFacade } from './facades/acessibilidade.facade';
 import { ConectividadeFacade } from './facades/conectividade.facade';
@@ -14,16 +15,17 @@ import {
 } from './utils/area-analise-temporal';
 
 /**
- * Análise temporal de acessibilidade e conectividade: as mesmas telas da infraestrutura
- * (análise por escola, por município e comparação múltipla), com a área e os dados fictícios
- * fornecidos pela rota, e o panorama do Pará (dados da API) como terceira aba.
+ * Análise temporal de acessibilidade e conectividade (FE27–FE30): as mesmas telas da
+ * infraestrutura (análise por escola, por município e comparação múltipla), com a área e a
+ * fonte dos dados fornecidas pela rota (simulada até a BE23/BE24), e o panorama do Pará (dados
+ * da API) como terceira aba.
  */
 function rotasAnaliseTemporalDaArea(
-  config: ConfigAreaAnaliseTemporal,
+  config: ConfigAreaAnaliseTemporal & { area: AreaComApiPropria },
   filtros: Type<FonteFiltrosArea>,
   panorama: () => Promise<Type<unknown>>,
 ): Routes {
-  const providers = provideAnaliseTemporalFicticia(config, filtros);
+  const providers = provideAnaliseTemporalDaArea(config, filtros);
   return [
     {
       path: `${config.area}/analise-temporal`,

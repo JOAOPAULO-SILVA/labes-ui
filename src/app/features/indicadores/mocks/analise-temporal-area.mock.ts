@@ -10,7 +10,13 @@
  * - escola com INEP múltiplo de 11: lacuna em 2024 (sem registro no Censo);
  * - escola com INEP múltiplo de 13: indicadores com pouca informação (cobertura < 60%);
  * - rede "Federal": sem escolas de referência (sem pares) e, na visão Município, denominador zero;
- * - município com código múltiplo de 7: 2023 sem informação na visão Município.
+ * - município com código múltiplo de 7: 2023 sem informação na visão Município;
+ * - Breves: falha de consulta (503) na escola e no município;
+ * - Cametá: nenhuma escola com elevador (acessibilidade) ou tablet para alunos (conectividade),
+ *   o zero declarado, que não é ausência de resposta.
+ *
+ * A comparação da escola aceita `indicadores` (FE27, FE29), como a visão Município: o índice e
+ * a referência passam a considerar só os indicadores escolhidos.
  */
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -35,6 +41,16 @@ export interface ParametrosMockAreaTemporal {
 }
 
 const LIMIAR_COBERTURA = 60;
+
+/** Casos simulados para conferir os estados das telas (ver o comentário do arquivo). */
+const MUNICIPIO_COM_FALHA = 1501808; // Breves
+const MUNICIPIO_COM_ZERO = 1502103; // Cametá
+const INDICADORES_ZERADOS: ReadonlySet<string> = new Set([
+  'in_acessibilidade_elevador',
+  'in_tablet_aluno',
+]);
+const zerado = (coMunicipio: number, indicador: string): boolean =>
+  coMunicipio === MUNICIPIO_COM_ZERO && INDICADORES_ZERADOS.has(indicador);
 
 /** Pseudoaleatório determinístico em [0, 1). */
 function aleatorio(...partes: number[]): number {
@@ -65,6 +81,9 @@ function anosDoRecorte(inicio: number, fim: number): number[] {
 const erroHttp = (status: number, code: string, message: string): HttpErrorResponse =>
   new HttpErrorResponse({ status, error: { code, message } });
 
+const falhaSimulada = (): HttpErrorResponse =>
+  erroHttp(503, 'warehouse_unavailable', 'Falha simulada: serviço de dados indisponível.');
+
 /** Escolas de referência do município no ano (sem a escola selecionada). */
 function quantidadeEscolas(semente: number, coMunicipio: number, ano: number, redes: string[]) {
   if (redes.length === 1 && redes[0] === 'Federal') return 0;
@@ -93,9 +112,9 @@ function composicaoMunicipal(
       const r = aleatorio(p.semente, coMunicipio, ano, codigoTexto(indicador), 7);
       const semDados = Math.round(escolas * r * 0.15);
       const validos = escolas - semDados;
-      const presentes = Math.round(
-        validos * chanceMunicipal(p.semente, coMunicipio, indicador, ano),
-      );
+      const presentes = zerado(coMunicipio, indicador)
+        ? 0
+        : Math.round(validos * chanceMunicipal(p.semente, coMunicipio, indicador, ano));
       return [
         indicador,
         {
@@ -121,12 +140,21 @@ function mediaDosIndicadores(composicao: Record<string, { percentual_presentes: 
 
 /** Simula a comparação escola × média das demais escolas do município (formato da BE13). */
 export function gerarComparacaoAreaFicticia(
-  p: ParametrosMockAreaTemporal,
+  area: ParametrosMockAreaTemporal,
   escola: EscolaBuscaModel,
-  recorte: RecorteTemporalModel,
+  recorte: RecorteTemporalModel & { indicadores?: readonly string[] },
 ): ComparacaoEscolaMunicipioModel {
   if (escola.codigoMunicipio === null || !escola.municipio) {
     throw erroHttp(404, 'not_found', 'Escola sem município de referência no recorte do SIE.');
+  }
+  if (escola.codigoMunicipio === MUNICIPIO_COM_FALHA) throw falhaSimulada();
+  // Sem `indicadores`, todos os da área; com eles, só os escolhidos (na ordem da área).
+  const escolhidos = recorte.indicadores;
+  const p = escolhidos?.length
+    ? { ...area, indicadores: area.indicadores.filter((i) => escolhidos.includes(i)) }
+    : area;
+  if (!p.indicadores.length) {
+    throw erroHttp(422, 'validation_error', 'Nenhum indicador válido para a área.');
   }
   const co = escola.co_entidade;
   const municipio = { co_municipio: escola.codigoMunicipio, no_municipio: escola.municipio };
@@ -163,6 +191,7 @@ export function gerarComparacaoAreaFicticia(
         const semInformacao =
           aleatorio(p.semente, co, ano, id, 3) < (poucaInformacao ? 0.55 : 0.06);
         if (semInformacao) return [indicador, null];
+        if (zerado(municipio.co_municipio, indicador)) return [indicador, 0];
         // A escola tende a seguir o município, com um viés próprio.
         const chance =
           chanceMunicipal(p.semente, municipio.co_municipio, indicador, ano) +
@@ -208,7 +237,11 @@ export function gerarComparacaoAreaFicticia(
   });
 
   return {
-    filtros: { ...recorte, rede_ensino: [...recorte.rede_ensino] },
+    filtros: {
+      rede_ensino: [...recorte.rede_ensino],
+      ano_inicio: recorte.ano_inicio,
+      ano_fim: recorte.ano_fim,
+    },
     escola: { co_entidade: co, no_entidade: escola.nome },
     municipio,
     metodologia: {
@@ -232,6 +265,7 @@ export function gerarVisaoMunicipioAreaFicticia(
   recorte: RecorteMunicipioModel,
 ): VisaoTemporalMunicipioModel {
   const co = municipio.co_municipio;
+  if (co === MUNICIPIO_COM_FALHA) throw falhaSimulada();
   const redes = recorte.rede_ensino;
   const indicadores = recorte.indicadores.filter((i) => p.indicadores.includes(i));
 

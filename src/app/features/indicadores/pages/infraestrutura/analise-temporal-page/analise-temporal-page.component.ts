@@ -11,11 +11,15 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 
+import { AppMultiSelectComponent } from '../../../../../shared/ui/multi-select/app-multi-select.component';
 import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
 import { AppRangeSliderComponent } from '../../../../../shared/ui/range-slider/app-range-slider.component';
 import { AppRangeValue } from '../../../../../shared/ui/range-slider/app-range-slider.types';
-import { FONTE_ANALISE_TEMPORAL } from '../../../facades/analise-temporal-area.facade';
+import {
+  FONTE_ANALISE_TEMPORAL,
+  RecorteComparacaoAreaModel,
+} from '../../../facades/analise-temporal-area.facade';
 import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
 import { AvisoDadosFicticiosComponent } from '../../../components/aviso-dados-ficticios/aviso-dados-ficticios.component';
 import { ComparacaoGraficoComponent } from '../../../components/comparacao-grafico/comparacao-grafico.component';
@@ -46,7 +50,6 @@ import {
   ItemComposicaoIndiceModel,
   ItemComposicaoTerritorialModel,
   REDES_ENSINO,
-  RecorteTemporalModel,
   RedeEnsinoModel,
   SerieGraficoComparacaoModel,
 } from '../../../models/infraestrutura.models';
@@ -96,7 +99,7 @@ type EstadoCatalogo = 'carregando' | 'pronto' | 'erro';
 
 interface Consulta {
   escola: EscolaBuscaModel | null;
-  recorte: RecorteTemporalModel;
+  recorte: RecorteComparacaoAreaModel;
 }
 
 /** Erros em que tentar de novo pode resolver. */
@@ -111,13 +114,15 @@ const ERROS_RECUPERAVEIS = new Set([
  * Aba "Análise por Escola" (REQ07 Frente 1, FE12): uma escola-alvo comparada à média das
  * demais escolas do mesmo município, no recorte de rede e anos escolhido nos filtros.
  * Serve às três áreas: a rota fornece a área (`AREA_ANALISE_TEMPORAL`) e a fonte dos dados
- * (`FONTE_ANALISE_TEMPORAL`); sem elas, é a análise de infraestrutura.
+ * (`FONTE_ANALISE_TEMPORAL`); sem elas, é a análise de infraestrutura. Em acessibilidade e
+ * conectividade (FE27, FE29), um seletor escolhe os indicadores do índice.
  */
 @Component({
   selector: 'app-analise-temporal-page',
   standalone: true,
   imports: [
     FormsModule,
+    AppMultiSelectComponent,
     AppSelectComponent,
     AppRangeSliderComponent,
     AbasAnaliseTemporalComponent,
@@ -203,10 +208,45 @@ export class AnaliseTemporalPageComponent implements OnInit {
     label: r,
     value: r,
   }));
+  protected readonly dicaRede = this.area.referenciaNaRedeDaEscola
+    ? 'Ao escolher a escola, a referência passa a ser a rede dela. Limpe para comparar com todas as redes.'
+    : '';
 
-  protected readonly resumoFiltros = computed(() =>
-    resumoFiltrosEscola(this.filtros(), this.escolaSelecionada()?.nome ?? null, this.limitesAnos()),
+  /** Seletor de indicadores (FE27, FE29); a infraestrutura não tem. */
+  protected readonly seletor = this.area.seletorEscola;
+  protected readonly opcoesIndicadores: AppSelectOption<string>[] = this.area.indicadores.map(
+    (i) => ({ label: this.area.labels[i] ?? i, value: i }),
   );
+  /** Indicadores marcados no rascunho (todos quando `null`). */
+  protected readonly indicadoresRascunho = computed(
+    () => this.rascunho().indicadores ?? [...this.area.indicadores],
+  );
+  /** Indicadores da consulta aplicada, que compõem o índice e a composição. */
+  protected readonly indicadoresAplicados = computed<readonly string[]>(
+    () => this.filtros().indicadores ?? this.area.indicadores,
+  );
+  protected readonly resumoIndicadores = computed(() =>
+    this.area.textosMunicipio.filtros.indicadoresResumo(
+      this.indicadoresRascunho().length,
+      this.area.indicadores.length,
+    ),
+  );
+  protected readonly erroIndicadores = computed(() =>
+    this.seletor && this.indicadoresRascunho().length === 0 ? this.seletor.erro : '',
+  );
+  /** Sem nenhum indicador marcado não há índice: a gaveta do celular não aplica. */
+  protected readonly aplicarDesabilitado = computed(() => !!this.erroIndicadores());
+
+  protected readonly resumoFiltros = computed(() => {
+    const resumo = resumoFiltrosEscola(
+      this.filtros(),
+      this.escolaSelecionada()?.nome ?? null,
+      this.limitesAnos(),
+    );
+    const marcados = this.filtros().indicadores;
+    if (!this.seletor || marcados === null) return resumo;
+    return `${resumo} · ${marcados.length} de ${this.area.indicadores.length} indicadores`;
+  });
 
   /** Série exibida nos cartões e no gráfico; nula fora do estado de sucesso com dados. */
   protected readonly serie = computed(() => {
@@ -292,7 +332,7 @@ export class AnaliseTemporalPageComponent implements OnInit {
       return {
         ...vazio,
         estado,
-        itens: montarComposicaoIndice(null, this.area.indicadores, this.area.labels),
+        itens: montarComposicaoIndice(null, this.indicadoresAplicados(), this.area.labels),
       };
     }
     if (e.classificacao === 'sem_historico') {
@@ -338,6 +378,8 @@ export class AnaliseTemporalPageComponent implements OnInit {
         rede_ensino: f.redeMunicipio ? [f.redeMunicipio] : [],
         ano_inicio,
         ano_fim,
+        // Só um subconjunto vai na consulta; com todos marcados, vale o padrão da área.
+        ...(this.seletor && f.indicadores ? { indicadores: [...f.indicadores] } : {}),
       },
     };
   });
@@ -394,15 +436,32 @@ export class AnaliseTemporalPageComponent implements OnInit {
     if (!this.telaCompacta()) this.aplicarRascunho();
   }
 
-  /** Escolher uma escola leva o município dela para o filtro de município. */
+  /**
+   * Escolher uma escola leva o município dela para o filtro de município e, em acessibilidade e
+   * conectividade, a rede dela para a referência ("demais escolas da mesma rede").
+   */
   protected onEscolaChange(coEntidade: number | null): void {
     const escola = this.escolas().find((e) => e.co_entidade === coEntidade) ?? null;
     this.anoComposicao.set(null);
-    this.alterar(
-      escola
-        ? { escola: escola.co_entidade, municipio: escola.municipio ?? this.rascunho().municipio }
-        : { escola: null },
-    );
+    if (!escola) {
+      this.alterar({ escola: null });
+      return;
+    }
+    const rede = this.area.referenciaNaRedeDaEscola
+      ? REDES_ENSINO.find((r) => r === escola.dependencia)
+      : undefined;
+    this.alterar({
+      escola: escola.co_entidade,
+      municipio: escola.municipio ?? this.rascunho().municipio,
+      ...(rede ? { redeMunicipio: rede } : {}),
+    });
+  }
+
+  /** Marcar todos volta ao padrão (`null`), que não restringe a consulta. */
+  protected onIndicadoresChange(marcados: string[] | null): void {
+    const lista = this.area.indicadores.filter((i) => (marcados ?? []).includes(i));
+    this.anoComposicao.set(null);
+    this.alterar({ indicadores: lista.length === this.area.indicadores.length ? null : lista });
   }
 
   protected onAnosChange(anos: AppRangeValue): void {
@@ -412,6 +471,7 @@ export class AnaliseTemporalPageComponent implements OnInit {
   }
 
   protected aplicarRascunho(): void {
+    if (this.aplicarDesabilitado()) return;
     this.filtros.set(this.rascunho());
   }
 
@@ -434,7 +494,7 @@ export class AnaliseTemporalPageComponent implements OnInit {
 
   private carregarComparacao(
     escola: EscolaBuscaModel,
-    recorte: RecorteTemporalModel,
+    recorte: RecorteComparacaoAreaModel,
   ): Observable<EstadoComparacao> {
     return this.facade.obterComparacaoEscolaMunicipio(escola.co_entidade, recorte).pipe(
       map((comparacao): EstadoComparacao => {

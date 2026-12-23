@@ -10,6 +10,7 @@
     [campos]="camposEscola"
     [compacto]="telaCompacta()"
     [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
     (abrir)="reiniciarRascunho()"
     (aplicar)="aplicarRascunho()"
     (descartar)="reiniciarRascunho()"
@@ -63,6 +64,7 @@
         label="Dependência administrativa do município"
         placeholder="Todas"
         [options]="opcoesRede"
+        [hint]="dicaRede"
         [showClear]="true"
         [disabled]="catalogo() !== 'pronto'"
         [ngModel]="rascunho().redeMunicipio"
@@ -82,6 +84,21 @@
         (ngModelChange)="onAnosChange($event)"
       />
     </div>
+    @if (seletor; as s) {
+      <div class="filtro-grupo">
+        <span class="filtro-grupo__titulo">{{ s.grupo }}</span>
+        <app-multi-select
+          [label]="s.rotulo"
+          [options]="opcoesIndicadores"
+          [resumo]="resumoIndicadores()"
+          [hint]="s.dica"
+          [error]="erroIndicadores()"
+          [disabled]="catalogo() !== 'pronto'"
+          [ngModel]="indicadoresRascunho()"
+          (ngModelChange)="onIndicadoresChange($event)"
+        />
+      </div>
+    }
   </ng-template>
 
   <div class="comparacao-conteudo" aria-live="polite">
@@ -117,7 +134,7 @@
         [municipio]="territorial().municipio"
         [escolasReferencia]="territorial().escolasReferencia"
         [coberturaReduzida]="territorial().coberturaReduzida"
-        [totalIndicadores]="area.indicadores.length"
+        [totalIndicadores]="indicadoresAplicados().length"
       />
 
       <section class="regras" aria-labelledby="regras-titulo">

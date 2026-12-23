@@ -89,6 +89,11 @@ describe('AnaliseTemporalPageComponent (infraestrutura)', () => {
     );
   });
 
+  it('não tem seletor de indicadores: a BE13 usa sempre os 17', () => {
+    expect(el().querySelector('app-multi-select')).toBeNull();
+    expect(texto()).not.toContain('a referência passa a ser a rede dela');
+  });
+
   it('lista cada escola com nome e município e preenche o município ao selecionar', () => {
     const instancia = fixture.componentInstance as unknown as {
       opcoesEscola(): { label: string; value: number; description: string }[];

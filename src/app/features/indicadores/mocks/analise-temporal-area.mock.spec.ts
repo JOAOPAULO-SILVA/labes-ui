@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
 
 import { EscolaBuscaModel, RecorteMunicipioModel } from '../models/infraestrutura.models';
@@ -23,6 +24,26 @@ const escola = (co_entidade: number): EscolaBuscaModel => ({
 });
 
 const RECORTE = { rede_ensino: [], ano_inicio: 2022, ano_fim: 2025 };
+
+const BREVES = 1501808;
+const CAMETA = 1502103;
+
+const escolaEm = (codigoMunicipio: number, municipio: string): EscolaBuscaModel => ({
+  ...escola(15099999),
+  municipio,
+  codigoMunicipio,
+});
+
+/** Status e código da falha lançada pelo gerador. */
+function falha(gerar: () => unknown): { status: number; code: string } | null {
+  try {
+    gerar();
+    return null;
+  } catch (erro) {
+    const http = erro as HttpErrorResponse;
+    return { status: http.status, code: http.error?.code };
+  }
+}
 
 describe('gerarComparacaoAreaFicticia', () => {
   it('é determinístico e calcula o índice só com os indicadores válidos', () => {
@@ -76,6 +97,56 @@ describe('gerarComparacaoAreaFicticia', () => {
     expect(federal.serie.every((p) => p.composicao_municipal === null)).toBe(true);
     expect(federal.serie.every((p) => p.media_municipal_percentual === null)).toBe(true);
   });
+
+  it('com indicadores escolhidos (FE27, FE29), calcula o índice e a referência só com eles', () => {
+    const escolhidos = ['in_acessibilidade_elevador', 'in_acessibilidade_rampas', 'in_internet'];
+    const c = gerarComparacaoAreaFicticia(ACESSIBILIDADE, escola(15012345), {
+      ...RECORTE,
+      indicadores: escolhidos,
+    });
+    // Só os da área, na ordem da área; o de outra área é ignorado.
+    expect(c.metodologia.indicadores).toEqual([
+      'in_acessibilidade_rampas',
+      'in_acessibilidade_elevador',
+    ]);
+    expect(c.filtros).toEqual(RECORTE);
+    const todos = gerarComparacaoAreaFicticia(ACESSIBILIDADE, escola(15012345), RECORTE);
+    for (const [i, p] of c.serie.entries()) {
+      expect(p.total_indicadores).toBe(2);
+      expect(Object.keys(p.composicao_escola)).toEqual(c.metodologia.indicadores);
+      expect(Object.keys(p.composicao_municipal ?? {})).toEqual(c.metodologia.indicadores);
+      // O mesmo indicador tem o mesmo valor com ou sem o recorte.
+      expect(p.composicao_escola['in_acessibilidade_rampas']).toBe(
+        todos.serie[i].composicao_escola['in_acessibilidade_rampas'],
+      );
+    }
+
+    expect(
+      falha(() =>
+        gerarComparacaoAreaFicticia(ACESSIBILIDADE, escola(15012345), {
+          ...RECORTE,
+          indicadores: ['in_internet'],
+        }),
+      ),
+    ).toEqual({ status: 422, code: 'validation_error' });
+  });
+
+  it('Breves simula falha de consulta e Cametá, nenhuma escola com elevador', () => {
+    expect(
+      falha(() => gerarComparacaoAreaFicticia(ACESSIBILIDADE, escolaEm(BREVES, 'Breves'), RECORTE)),
+    ).toEqual({ status: 503, code: 'warehouse_unavailable' });
+
+    const cameta = gerarComparacaoAreaFicticia(ACESSIBILIDADE, escolaEm(CAMETA, 'Cametá'), RECORTE);
+    for (const p of cameta.serie) {
+      expect(p.composicao_escola['in_acessibilidade_elevador']).not.toBe(1);
+      const municipal = p.composicao_municipal?.['in_acessibilidade_elevador'];
+      if (municipal) {
+        expect(municipal.quantidade_presentes).toBe(0);
+        expect(municipal.quantidade_validos).toBeGreaterThan(0);
+        expect(municipal.percentual_presentes).toBe(0);
+      }
+    }
+  });
 });
 
 describe('gerarVisaoMunicipioAreaFicticia', () => {
@@ -117,5 +188,27 @@ describe('gerarVisaoMunicipioAreaFicticia', () => {
     );
     expect(semDados.serie.find((p) => p.ano === 2023)?.situacao).toBe('sem_dados');
     expect(semDados.serie.find((p) => p.ano === 2024)?.situacao).toBe('com_dados');
+  });
+
+  it('distingue zero declarado (Cametá) de falha de consulta (Breves)', () => {
+    const cameta = gerarVisaoMunicipioAreaFicticia(
+      ACESSIBILIDADE,
+      { co_municipio: CAMETA, no_municipio: 'Cametá' },
+      recorte,
+    );
+    const elevador = cameta.serie.map((p) => p.indicadores['in_acessibilidade_elevador']);
+    expect(elevador.every((i) => i.percentual_presentes === 0 && i.quantidade_validos > 0)).toBe(
+      true,
+    );
+
+    expect(
+      falha(() =>
+        gerarVisaoMunicipioAreaFicticia(
+          ACESSIBILIDADE,
+          { co_municipio: BREVES, no_municipio: 'Breves' },
+          recorte,
+        ),
+      ),
+    ).toEqual({ status: 503, code: 'warehouse_unavailable' });
   });
 });

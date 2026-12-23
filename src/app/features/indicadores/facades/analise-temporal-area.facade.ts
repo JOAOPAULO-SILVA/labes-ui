@@ -1,9 +1,17 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { InjectionToken, Provider, Type, inject } from '@angular/core';
 import { Observable, defer, of, throwError } from 'rxjs';
 import { catchError, delay, map, switchMap } from 'rxjs/operators';
 
-import { mapComparacaoEscolaMunicipioErro } from '../mappers/infraestrutura.mapper';
+import { environment } from '../../../../environments/environment';
+import { ApiConfiguration } from '../../../core/api/api-configuration';
+import { ComparacaoInfraestruturaResponse } from '../../../core/api/models/comparacao-infraestrutura-response';
+import { VisaoTemporalMunicipioInfraestruturaResponse } from '../../../core/api/models/visao-temporal-municipio-infraestrutura-response';
+import {
+  mapComparacaoEscolaMunicipioErro,
+  mapComparacaoEscolaMunicipioResponseToModel,
+  mapVisaoTemporalMunicipioResponseToModel,
+} from '../mappers/infraestrutura.mapper';
 import {
   gerarComparacaoAreaFicticia,
   gerarVisaoMunicipioAreaFicticia,
@@ -19,10 +27,19 @@ import {
 import {
   AREA_ANALISE_TEMPORAL,
   ANOS_FICTICIOS,
+  AreaAnaliseTemporal,
   ConfigAreaAnaliseTemporal,
 } from '../utils/area-analise-temporal';
 import { LATENCIA_DADOS_FICTICIOS_MS } from './distorcao-idade-serie.facade';
 import { InfraestruturaFacade } from './infraestrutura.facade';
+
+/**
+ * Recorte da comparação da escola. `indicadores` só vale para acessibilidade e conectividade
+ * (proposta da BE23/BE24); ausente, o índice usa todos os indicadores da área, como na BE13.
+ */
+export interface RecorteComparacaoAreaModel extends RecorteTemporalModel {
+  indicadores?: string[];
+}
 
 /** O que as telas da análise temporal (escola, município, comparação múltipla) consomem. */
 export interface FonteAnaliseTemporal {
@@ -30,7 +47,7 @@ export interface FonteAnaliseTemporal {
   listarFiltros(): Observable<DadosFiltrosModel>;
   obterComparacaoEscolaMunicipio(
     coEntidade: number,
-    recorte?: RecorteTemporalModel,
+    recorte?: RecorteComparacaoAreaModel,
   ): Observable<ComparacaoEscolaMunicipioModel>;
   obterVisaoTemporalMunicipio(
     coMunicipio: number,
@@ -48,6 +65,24 @@ export const FONTE_ANALISE_TEMPORAL = new InjectionToken<FonteAnaliseTemporal>(
 export interface FonteFiltrosArea {
   listarFiltros(): Observable<DadosFiltrosModel>;
 }
+
+/** Áreas cuja análise temporal depende de uma API própria: BE23 e BE24. */
+export type AreaComApiPropria = Exclude<AreaAnaliseTemporal, 'infraestrutura'>;
+
+/**
+ * `true` enquanto a BE23 (acessibilidade) ou a BE24 (conectividade) não estiver no Render: a
+ * área usa os dados simulados e mostra o aviso de prévia. Com `false`, consome as rotas
+ * propostas em `docs/contratos/acessibilidade-conectividade-be23-be24.md`.
+ */
+export const ANALISE_TEMPORAL_AREA_FICTICIA = new InjectionToken<
+  Readonly<Record<AreaComApiPropria, boolean>>
+>('ANALISE_TEMPORAL_AREA_FICTICIA', {
+  providedIn: 'root',
+  factory: () => ({
+    acessibilidade: environment.acessibilidadeTemporalFicticia,
+    conectividade: environment.conectividadeTemporalFicticia,
+  }),
+});
 
 /**
  * Acessibilidade e conectividade enquanto a API não tem as rotas de comparação e de visão
@@ -84,9 +119,9 @@ export class AnaliseTemporalFicticiaFacade implements FonteAnaliseTemporal {
 
   obterComparacaoEscolaMunicipio(
     coEntidade: number,
-    recorte?: RecorteTemporalModel,
+    recorte?: RecorteComparacaoAreaModel,
   ): Observable<ComparacaoEscolaMunicipioModel> {
-    const efetivo: RecorteTemporalModel = recorte ?? {
+    const efetivo: RecorteComparacaoAreaModel = recorte ?? {
       rede_ensino: [],
       ano_inicio: ANOS_FICTICIOS[0],
       ano_fim: ANOS_FICTICIOS[ANOS_FICTICIOS.length - 1],
@@ -133,26 +168,114 @@ export class AnaliseTemporalFicticiaFacade implements FonteAnaliseTemporal {
 const naoEncontrado = (message: string): HttpErrorResponse =>
   new HttpErrorResponse({ status: 404, error: { code: 'not_found', message } });
 
+type ParametrosConsulta = Record<string, string | number | readonly string[]>;
+
+/** Rede, anos e indicadores como na BE13/BE15: listas viram parâmetros repetidos. */
+function parametrosDoRecorte(
+  recorte: RecorteComparacaoAreaModel | RecorteMunicipioModel | undefined,
+): ParametrosConsulta {
+  if (!recorte) return {};
+  return {
+    ...(recorte.rede_ensino.length ? { rede_ensino: recorte.rede_ensino } : {}),
+    ano_inicio: recorte.ano_inicio,
+    ano_fim: recorte.ano_fim,
+    ...(recorte.indicadores?.length ? { indicadores: recorte.indicadores } : {}),
+  };
+}
+
 /**
- * Providers da rota de uma área com dados fictícios: a configuração da área e a fonte que
- * simula as rotas de comparação e de visão Município. `filtros` é a facade da área
- * (`AcessibilidadeFacade` ou `ConectividadeFacade`), que lê os anos e municípios da API.
+ * Rotas propostas para a BE23 e a BE24: as da infraestrutura (BE13/BE15) com o prefixo da área
+ * e `indicadores` também na comparação da escola. As respostas têm o formato da BE13/BE15; os
+ * tipos gerados fixam as chaves da infraestrutura, mas os mappers percorrem as chaves que a
+ * resposta trouxer. Sem as rotas no OpenAPI, a chamada usa o HttpClient direto.
  */
-export function provideAnaliseTemporalFicticia(
-  config: ConfigAreaAnaliseTemporal,
+export class AnaliseTemporalAreaApiFacade implements FonteAnaliseTemporal {
+  constructor(
+    private readonly config: ConfigAreaAnaliseTemporal,
+    private readonly filtros: FonteFiltrosArea,
+    private readonly catalogo: InfraestruturaFacade,
+    private readonly http: HttpClient,
+    private readonly rootUrl: string,
+  ) {}
+
+  private get base(): string {
+    return `${this.rootUrl}/${this.config.area}/analise-temporal`;
+  }
+
+  listarEscolasParaBusca(): Observable<EscolaBuscaModel[]> {
+    return this.catalogo.listarEscolasParaBusca();
+  }
+
+  listarFiltros(): Observable<DadosFiltrosModel> {
+    return this.filtros.listarFiltros();
+  }
+
+  obterComparacaoEscolaMunicipio(
+    coEntidade: number,
+    recorte?: RecorteComparacaoAreaModel,
+  ): Observable<ComparacaoEscolaMunicipioModel> {
+    return this.http
+      .get<ComparacaoInfraestruturaResponse>(
+        `${this.base}/escolas/${coEntidade}/comparacao-municipio`,
+        { params: parametrosDoRecorte(recorte) },
+      )
+      .pipe(
+        map(mapComparacaoEscolaMunicipioResponseToModel),
+        catchError((erro: unknown) => throwError(() => mapComparacaoEscolaMunicipioErro(erro))),
+      );
+  }
+
+  obterVisaoTemporalMunicipio(
+    coMunicipio: number,
+    recorte: RecorteMunicipioModel,
+  ): Observable<VisaoTemporalMunicipioModel> {
+    return this.http
+      .get<VisaoTemporalMunicipioInfraestruturaResponse>(`${this.base}/municipios/${coMunicipio}`, {
+        params: parametrosDoRecorte(recorte),
+      })
+      .pipe(
+        map(mapVisaoTemporalMunicipioResponseToModel),
+        catchError((erro: unknown) =>
+          throwError(() => mapComparacaoEscolaMunicipioErro(erro, 'municipio')),
+        ),
+      );
+  }
+}
+
+/**
+ * Providers da rota de acessibilidade ou conectividade: a configuração da área e a fonte dos
+ * dados. Com a flag da área ligada (`ANALISE_TEMPORAL_AREA_FICTICIA`), a fonte simula as rotas
+ * de comparação e de visão Município e a tela avisa da prévia; desligada, consome a BE23/BE24.
+ * `filtros` é a facade da área (`AcessibilidadeFacade` ou `ConectividadeFacade`), que lê os
+ * anos e municípios da API.
+ */
+export function provideAnaliseTemporalDaArea(
+  config: ConfigAreaAnaliseTemporal & { area: AreaComApiPropria },
   filtros: Type<FonteFiltrosArea>,
 ): Provider[] {
+  const ficticia = () => inject(ANALISE_TEMPORAL_AREA_FICTICIA)[config.area];
   return [
-    { provide: AREA_ANALISE_TEMPORAL, useValue: config },
+    {
+      provide: AREA_ANALISE_TEMPORAL,
+      useFactory: () => (ficticia() ? config : { ...config, avisoFicticio: null }),
+    },
     {
       provide: FONTE_ANALISE_TEMPORAL,
       useFactory: () =>
-        new AnaliseTemporalFicticiaFacade(
-          config,
-          inject(filtros),
-          inject(InfraestruturaFacade),
-          inject(LATENCIA_DADOS_FICTICIOS_MS),
-        ),
+        ficticia()
+          ? new AnaliseTemporalFicticiaFacade(
+              config,
+              inject(filtros),
+              inject(InfraestruturaFacade),
+              inject(LATENCIA_DADOS_FICTICIOS_MS),
+            )
+          : new AnaliseTemporalAreaApiFacade(
+              config,
+              inject(filtros),
+              inject(InfraestruturaFacade),
+              inject(HttpClient),
+              inject(ApiConfiguration).rootUrl,
+            ),
     },
   ];
 }
