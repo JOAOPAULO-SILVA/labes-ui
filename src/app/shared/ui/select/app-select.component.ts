@@ -63,6 +63,19 @@ const VIRTUAL_SCROLL_MIN_OPTIONS = 100;
       color: var(--sie-color-muted);
       font-size: 0.8rem;
     }
+    .app-field__hint,
+    .app-field__error {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+    }
+    .app-field__hint {
+      color: var(--sie-color-muted);
+    }
+    .app-field__error {
+      color: #b42318;
+      font-weight: 700;
+    }
   `,
   template: `
     <label class="app-field" [for]="selectId()">
