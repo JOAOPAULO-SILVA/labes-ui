@@ -9,4 +9,9 @@ export const environment = {
   gastosSerieFicticia: false,
   /** Gastos com Educação, Análise por Escola (FE24): `false` consome a BE21 (#115), já publicada. */
   gastosEscolaFicticia: false,
+  /**
+   * Gastos com Educação, Explorador (FE25/FE26): `true` até a BE22 (#117) ser publicada. A tela usa
+   * dados simulados no formato proposto em `docs/contratos/gastos-educacao-explorador-be22.md`.
+   */
+  gastosExploradorFicticio: true,
 } as const;
