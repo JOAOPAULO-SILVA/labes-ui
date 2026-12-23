@@ -1,6 +1,10 @@
 <div class="analise-temporal-page">
-  <app-abas-analise-temporal />
+  <app-abas-analise-temporal [abas]="area.abas" />
   <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
+
+  @if (area.avisoFicticio; as aviso) {
+    <app-aviso-dados-ficticios [texto]="aviso" />
+  }
 
   <app-filtros-analise
     [campos]="camposEscola"
@@ -86,6 +90,7 @@
     <p class="dica-grafico">{{ dicaGrafico() }}</p>
 
     <app-comparacao-grafico
+      [titulo]="textos.tituloGrafico"
       [serie]="serie()"
       [carregando]="carregando()"
       [mensagem]="mensagemGrafico()"
@@ -112,6 +117,7 @@
         [municipio]="territorial().municipio"
         [escolasReferencia]="territorial().escolasReferencia"
         [coberturaReduzida]="territorial().coberturaReduzida"
+        [totalIndicadores]="area.indicadores.length"
       />
 
       <section class="regras" aria-labelledby="regras-titulo">

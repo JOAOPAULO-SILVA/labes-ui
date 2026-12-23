@@ -1,6 +1,10 @@
 <div class="analise-temporal-page">
-  <app-abas-analise-temporal />
+  <app-abas-analise-temporal [abas]="area.abas" />
   <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
+
+  @if (area.avisoFicticio; as aviso) {
+    <app-aviso-dados-ficticios [texto]="aviso" />
+  }
 
   <app-filtros-analise
     [campos]="camposMunicipio"

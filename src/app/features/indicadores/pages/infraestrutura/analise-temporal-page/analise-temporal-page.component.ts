@@ -15,8 +15,9 @@ import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.c
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
 import { AppRangeSliderComponent } from '../../../../../shared/ui/range-slider/app-range-slider.component';
 import { AppRangeValue } from '../../../../../shared/ui/range-slider/app-range-slider.types';
-import { InfraestruturaFacade } from '../../../facades/infraestrutura.facade';
+import { FONTE_ANALISE_TEMPORAL } from '../../../facades/analise-temporal-area.facade';
 import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
+import { AvisoDadosFicticiosComponent } from '../../../components/aviso-dados-ficticios/aviso-dados-ficticios.component';
 import { ComparacaoGraficoComponent } from '../../../components/comparacao-grafico/comparacao-grafico.component';
 import { ComparacaoResumoComponent } from '../../../components/comparacao-resumo/comparacao-resumo.component';
 import {
@@ -32,8 +33,6 @@ import { PaginaCabecalhoComponent } from '../../../components/pagina-cabecalho/p
 import { prepararSerieGraficoComparacao } from '../../../mappers/infraestrutura.mapper';
 import {
   ClassificacaoSerieComparacao,
-  INDICADORES_METODOLOGIA,
-  TEXTOS_COMPARACAO,
   classificarSerieComparacao,
   montarComposicaoIndice,
   montarComposicaoTerritorial,
@@ -51,6 +50,7 @@ import {
   RedeEnsinoModel,
   SerieGraficoComparacaoModel,
 } from '../../../models/infraestrutura.models';
+import { AREA_ANALISE_TEMPORAL } from '../../../utils/area-analise-temporal';
 import { injectTelaCompacta } from '../../../utils/tela-compacta';
 import {
   ANOS_PADRAO,
@@ -110,6 +110,8 @@ const ERROS_RECUPERAVEIS = new Set([
 /**
  * Aba "Análise por Escola" (REQ07 Frente 1, FE12): uma escola-alvo comparada à média das
  * demais escolas do mesmo município, no recorte de rede e anos escolhido nos filtros.
+ * Serve às três áreas: a rota fornece a área (`AREA_ANALISE_TEMPORAL`) e a fonte dos dados
+ * (`FONTE_ANALISE_TEMPORAL`); sem elas, é a análise de infraestrutura.
  */
 @Component({
   selector: 'app-analise-temporal-page',
@@ -119,6 +121,7 @@ const ERROS_RECUPERAVEIS = new Set([
     AppSelectComponent,
     AppRangeSliderComponent,
     AbasAnaliseTemporalComponent,
+    AvisoDadosFicticiosComponent,
     ComparacaoGraficoComponent,
     ComparacaoResumoComponent,
     ComposicaoIndiceComponent,
@@ -131,9 +134,10 @@ const ERROS_RECUPERAVEIS = new Set([
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnaliseTemporalPageComponent implements OnInit {
-  private readonly facade = inject(InfraestruturaFacade);
+  private readonly facade = inject(FONTE_ANALISE_TEMPORAL);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly textos = TEXTOS_COMPARACAO;
+  protected readonly area = inject(AREA_ANALISE_TEMPORAL);
+  protected readonly textos = this.area.textosEscola;
   protected readonly telaCompacta = injectTelaCompacta();
 
   protected readonly escolas = signal<EscolaBuscaModel[]>([]);
@@ -264,7 +268,11 @@ export class AnaliseTemporalPageComponent implements OnInit {
     if (!ponto || !ponto.registro_historico_disponivel || !ponto.municipio_referencia) {
       return { ...vazio, estado: 'sem_registro', ano };
     }
-    const itens = montarComposicaoTerritorial(ponto, e.comparacao.metodologia.indicadores);
+    const itens = montarComposicaoTerritorial(
+      ponto,
+      e.comparacao.metodologia.indicadores,
+      this.area.labels,
+    );
     return {
       estado: itens.length > 0 && ponto.denominador_pares > 0 ? 'pronto' : 'sem_pares',
       itens,
@@ -281,13 +289,17 @@ export class AnaliseTemporalPageComponent implements OnInit {
     if (e.tipo !== 'sucesso') {
       const estado: EstadoComposicaoIndice =
         e.tipo === 'carregando' ? 'carregando' : e.tipo === 'erro' ? 'erro' : 'inicial';
-      return { ...vazio, estado, itens: montarComposicaoIndice(null, INDICADORES_METODOLOGIA) };
+      return {
+        ...vazio,
+        estado,
+        itens: montarComposicaoIndice(null, this.area.indicadores, this.area.labels),
+      };
     }
     if (e.classificacao === 'sem_historico') {
       return {
         ...vazio,
         estado: 'sem_dados',
-        itens: montarComposicaoIndice(null, e.comparacao.metodologia.indicadores),
+        itens: montarComposicaoIndice(null, e.comparacao.metodologia.indicadores, this.area.labels),
       };
     }
 
@@ -300,6 +312,7 @@ export class AnaliseTemporalPageComponent implements OnInit {
       itens: montarComposicaoIndice(
         comRegistro ? ponto : null,
         e.comparacao.metodologia.indicadores,
+        this.area.labels,
       ),
       ano,
       anos: e.serie.anos,

@@ -75,6 +75,27 @@ export const TEXTOS_MUNICIPIO = {
   ],
 } as const;
 
+/** Textos da aba Município de uma área; para infraestrutura, iguais a `TEXTOS_MUNICIPIO`. */
+export function textosMunicipioDaArea(nome: string, termo: string) {
+  return {
+    ...TEXTOS_MUNICIPIO,
+    titulo: `${nome} • Análise Temporal`,
+    subtitulo: `Acompanhe a evolução da cobertura de ${termo} da rede municipal.`,
+    semDados: `Não existem dados de ${termo} suficientes para desenhar a evolução temporal deste item no período selecionado.`,
+    comoInterpretar: {
+      ...TEXTOS_MUNICIPIO.comoInterpretar,
+      textoSemDados: `Sem dados não equivale a zero. Não há informações suficientes para calcular a cobertura de ${termo} neste período.`,
+    },
+    filtros: { ...TEXTOS_MUNICIPIO.filtros, indicadores: `Indicadores de ${termo}` },
+    regras: [
+      ...TEXTOS_MUNICIPIO.regras.slice(0, -1),
+      `O índice representa disponibilidade de ${termo}, não qualidade escolar.`,
+    ],
+  };
+}
+
+export type TextosMunicipioModel = ReturnType<typeof textosMunicipioDaArea>;
+
 export const TOTAL_INDICADORES = INDICADORES_METODOLOGIA.length;
 
 /** Filtros da aba Município; `anos` nulo = todos os anos disponíveis. */
@@ -97,12 +118,13 @@ export function resumoFiltrosMunicipio(
   filtros: FiltrosMunicipioModel,
   nomeMunicipio: string | null,
   limites: AppRangeValue,
+  totalIndicadores: number = TOTAL_INDICADORES,
 ): string {
   const [inicio, fim] = filtros.anos ?? limites;
   return [
     nomeMunicipio ?? 'Todos os municípios',
     `${filtros.rede ?? 'Todas as dependências administrativas'} ${inicio}–${fim}`,
-    `${filtros.indicadores.length} de ${TOTAL_INDICADORES} indicadores`,
+    `${filtros.indicadores.length} de ${totalIndicadores} indicadores`,
   ].join(' · ');
 }
 
