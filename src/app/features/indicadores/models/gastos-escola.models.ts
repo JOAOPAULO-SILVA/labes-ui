@@ -40,11 +40,23 @@ export interface ParametrosGastosEscolaModel {
   indicador: IndicadorEscolaGastos;
 }
 
-/** Escola oferecida no filtro: rede municipal do município escolhido. */
+/** Escola do seletor: rede municipal com Ensino Fundamental em pelo menos um ano do período. */
 export interface EscolaGastosModel {
   codigo: number;
   nome: string;
   codigoMunicipio: number;
+  /** Exercícios do período com vínculo elegível, em ordem crescente. */
+  anosElegiveis: number[];
+}
+
+/**
+ * Respostas que formam o indicador da escola no ano: `positivos` (valor 1) sobre `validos`
+ * (0 ou 1), entre `total` itens previstos. O conjunto respondido pode mudar de um ano para outro.
+ */
+export interface CoberturaIndicadorModel {
+  positivos: number;
+  validos: number;
+  total: number;
 }
 
 /**
@@ -81,8 +93,10 @@ export interface PontoGastosEscolaModel {
   referenciaRegional: ReferenciaParesGastosModel;
   /** Códigos IBGE dos municípios que entraram na média regional do ano. */
   municipiosComDados: number[];
-  /** Índice da escola, de 0 a 100; `null` sem informação ou sem vínculo. */
+  /** Percentual de respostas positivas da escola, de 0 a 100; `null` sem informação ou sem vínculo. */
   indiceEscola: number | null;
+  /** Contagens do indicador no ano; `null` sem medição. */
+  coberturaIndicador: CoberturaIndicadorModel | null;
   situacaoEscola: SituacaoEscolaGastos;
   referenciaEscolas: ReferenciaParesGastosModel;
   /** Há índice da escola e despesa municipal no ano. */

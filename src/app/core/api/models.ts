@@ -15,6 +15,7 @@ export type { AppSchemasInfraestruturaMapaData } from './models/app-schemas-infr
 export type { AppSchemasInfraestruturaMapaPonto } from './models/app-schemas-infraestrutura-mapa-ponto';
 export type { AppSchemasInfraestruturaMapaResponse } from './models/app-schemas-infraestrutura-mapa-response';
 export type { ClassificacaoSerieGastos } from './models/classificacao-serie-gastos';
+export type { CoberturaIndicador } from './models/cobertura-indicador';
 export type { ComparacaoAnualEscola } from './models/comparacao-anual-escola';
 export type { ComparacaoGastosEscola } from './models/comparacao-gastos-escola';
 export type { ComparacaoInfraestruturaData } from './models/comparacao-infraestrutura-data';
@@ -31,6 +32,8 @@ export type { ErroTdiResponse } from './models/erro-tdi-response';
 export type { ErroValidacaoTdiResponse } from './models/erro-validacao-tdi-response';
 export type { ErroVisaoTemporalMunicipioInfraestruturaResponse } from './models/erro-visao-temporal-municipio-infraestrutura-response';
 export type { EscolaComparacaoInfraestrutura } from './models/escola-comparacao-infraestrutura';
+export type { EscolaElegivel } from './models/escola-elegivel';
+export type { EscolasElegiveisResponse } from './models/escolas-elegiveis-response';
 export type { EtapaTdi } from './models/etapa-tdi';
 export type { FiltrosComparacaoInfraestrutura } from './models/filtros-comparacao-infraestrutura';
 export type { FiltrosConsultaAnual } from './models/filtros-consulta-anual';

@@ -56,7 +56,7 @@
         [showClear]="true"
         [loading]="carregandoEscolas()"
         [disabled]="rascunho().municipio === null"
-        [hint]="textos.filtros.dicaEscolas"
+        [hint]="dicaEscolas()"
         [ngModel]="rascunho().escola"
         (ngModelChange)="alterarEscola($event)"
       />
@@ -128,7 +128,7 @@
       [carregando]="carregando()"
       [descricaoCarregando]="textos.carregando"
       [mensagem]="mensagemIndicador()"
-      [erro]="!!erro()"
+      [erro]="false"
       [acaoLabel]="null"
     />
 
@@ -147,47 +147,74 @@
       <section class="tabela-taxas" aria-labelledby="tabela-gastos-escola-titulo">
         <h2 id="tabela-gastos-escola-titulo">{{ textos.tituloTabela }}</h2>
         <div class="tabela-taxas__rolagem">
-          <table class="tabela-gastos-escola">
+          <!-- Em telas estreitas o CSS empilha as linhas; os papéis mantêm a leitura como tabela. -->
+          <table class="tabela-gastos-escola" role="table">
             <caption>
               {{
                 v.legendaTabela
               }}
             </caption>
-            <thead>
-              <tr>
-                <th scope="col">Exercício</th>
-                <th scope="col" class="tabela-taxas__num">Despesa do município</th>
-                <th scope="col" class="tabela-taxas__num">Média regional</th>
-                <th scope="col" class="tabela-taxas__num">Índice da escola</th>
-                <th scope="col" class="tabela-taxas__num">Demais escolas</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">{{ textos.colunas.exercicio }}</th>
+                <th scope="col" role="columnheader" class="tabela-taxas__num">
+                  {{ textos.colunas.gasto }}
+                </th>
+                <th scope="col" role="columnheader" class="tabela-taxas__num">
+                  {{ textos.colunas.regional }}
+                </th>
+                <th scope="col" role="columnheader" class="tabela-taxas__num">
+                  {{ textos.colunas.indice }}
+                </th>
+                <th scope="col" role="columnheader" class="tabela-taxas__num">
+                  {{ textos.colunas.rede }}
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (linha of v.linhas; track linha.ano) {
-                <tr>
-                  <th scope="row">
+                <tr role="row">
+                  <th scope="row" role="rowheader">
                     {{ linha.ano }}
                     @if (!linha.comparavel) {
                       <small>Comparação incompleta</small>
                     }
                   </th>
-                  <td class="tabela-taxas__num" [class.tabela-taxas__sem-dados]="linha.gastoObs">
+                  <td
+                    role="cell"
+                    class="tabela-taxas__num"
+                    [attr.data-rotulo]="textos.colunas.gasto"
+                    [class.tabela-taxas__sem-dados]="linha.gastoAusente"
+                  >
                     {{ linha.gasto }}
                     @if (linha.gastoObs; as obs) {
                       <small>{{ obs }}</small>
                     }
                   </td>
-                  <td class="tabela-taxas__num">
+                  <td
+                    role="cell"
+                    class="tabela-taxas__num"
+                    [attr.data-rotulo]="textos.colunas.regional"
+                  >
                     {{ linha.regional }}
                     <small>{{ linha.regionalObs }}</small>
                   </td>
-                  <td class="tabela-taxas__num" [class.tabela-taxas__sem-dados]="linha.indiceObs">
+                  <td
+                    role="cell"
+                    class="tabela-taxas__num"
+                    [attr.data-rotulo]="textos.colunas.indice"
+                    [class.tabela-taxas__sem-dados]="linha.indiceAusente"
+                  >
                     {{ linha.indice }}
                     @if (linha.indiceObs; as obs) {
                       <small>{{ obs }}</small>
                     }
                   </td>
-                  <td class="tabela-taxas__num">
+                  <td
+                    role="cell"
+                    class="tabela-taxas__num"
+                    [attr.data-rotulo]="textos.colunas.rede"
+                  >
                     {{ linha.rede }}
                     @if (linha.redeObs; as obs) {
                       <small>{{ obs }}</small>

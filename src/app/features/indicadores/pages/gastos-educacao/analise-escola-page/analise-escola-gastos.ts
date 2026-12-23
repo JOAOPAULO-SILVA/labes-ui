@@ -14,6 +14,7 @@ import {
 import { CLASSIFICACOES_EDUCACAO } from '../../../models/gastos-educacao.models';
 import {
   CONTAS_ESCOLA_GASTOS,
+  CoberturaIndicadorModel,
   ComparacaoGastosEscolaModel,
   ContaEscolaGastos,
   INDICADORES_ESCOLA_GASTOS,
@@ -33,7 +34,8 @@ import {
   rotuloEstagio,
 } from '../consulta-anual-page/consulta-anual-gastos';
 
-const listarAnos = (anos: readonly number[]): string =>
+/** `[2022, 2023, 2025]` → "2022, 2023 e 2025". */
+export const listarAnos = (anos: readonly number[]): string =>
   anos.length <= 1 ? anos.join('') : `${anos.slice(0, -1).join(', ')} e ${anos.at(-1)}`;
 
 export const TEXTOS_ANALISE_ESCOLA_GASTOS = {
@@ -52,6 +54,10 @@ export const TEXTOS_ANALISE_ESCOLA_GASTOS = {
     escola: 'Escola municipal',
     escolaPlaceholder: 'Selecione uma escola',
     escolaSemMunicipio: 'Escolha o município primeiro',
+    escolaCarregando: 'Carregando as escolas…',
+    escolaSemOpcoes: 'Nenhuma escola elegível no período',
+    escolaErro: 'Não foi possível carregar as escolas',
+    vinculoEm: (anos: readonly number[]) => `vínculo elegível em ${listarAnos(anos)}`,
     grupoPeriodo: 'Período',
     periodo: 'Intervalo de exercícios',
     periodoDica: 'Selecionar no mínimo 2 exercícios',
@@ -59,30 +65,40 @@ export const TEXTOS_ANALISE_ESCOLA_GASTOS = {
     classificacao: 'Classificação financeira',
     indicador: 'Indicador escolar',
     dicaEscolas:
-      'Escolas da rede municipal. A consulta confirma se a escola oferece Ensino Fundamental no período.',
+      'Escolas municipais com Ensino Fundamental em pelo menos um exercício do período (Censo Escolar).',
+    erroEscolas: (mensagem: string) =>
+      `Não foi possível carregar as escolas. ${mensagem} Troque o município ou o período para tentar de novo.`,
   },
   inicial: 'Selecione o município e a escola e clique em "Aplicar".',
   carregando: 'Carregando a comparação da escola…',
   tituloGraficoGasto: (classificacao: string) =>
     `Despesa municipal com ${classificacao} e média regional`,
   tituloGraficoIndicador: (indicador: string) =>
-    `Índice de ${indicador}: escola e demais escolas municipais`,
+    `${indicador}: % de respostas positivas da escola e das demais escolas municipais`,
   serieRegional: (regiao: string) => `Média da região de ${regiao}`,
   serieEscola: 'Escola selecionada',
   serieRede: 'Média das demais escolas municipais',
-  eixoIndicador: 'Índice (%)',
+  eixoIndicador: '% de respostas positivas',
   semGasto: (classificacao: string) =>
     `Não há despesa de ${classificacao} declarada pelo município nem média regional no período.`,
   semIndice: (indicador: string) =>
-    `Não há índice de ${indicador} da escola nem das demais escolas municipais no período.`,
+    `Não há percentual de ${indicador} da escola nem das demais escolas municipais no período.`,
   tituloTabela: 'Valores por exercício',
+  colunas: {
+    exercicio: 'Exercício',
+    gasto: 'Despesa do município',
+    regional: 'Média regional',
+    indice: 'Indicador da escola',
+    rede: 'Demais escolas',
+  },
+  semDadosGrafico: 'Sem dados para exibir.',
   legendaTabela: (escola: string, municipio: string) =>
-    `${escola} · ${municipio} · despesa em reais nominais (R$) e índice em percentual (%)`,
+    `${escola} · ${municipio} · despesa em reais nominais (R$) e indicador em % de respostas positivas`,
   semReferencia: 'Sem referência',
   semDados: 'Sem dados',
   zeroDeclarado: 'Zero declarado',
   comoInterpretar:
-    'A média regional é a média simples da despesa dos demais municípios do SIE na mesma Região Geográfica Imediata do IBGE com valor declarado no exercício: zero declarado entra na média, ausência não. O índice da escola é o percentual de recursos presentes entre os indicadores de presença com resposta válida no Censo Escolar; a referência é a média das demais escolas municipais elegíveis do mesmo município, sem a escola selecionada. Os valores financeiros são despesas liquidadas em reais nominais, sem correção pela inflação.',
+    'A média regional é a média simples da despesa dos demais municípios do SIE na mesma Região Geográfica Imediata do IBGE com valor declarado no exercício: zero declarado entra na média, ausência não. O indicador da escola é o percentual de respostas positivas entre os itens de presença com resposta válida (sim ou não) no Censo Escolar, com o mesmo peso para cada item; como o conjunto respondido pode mudar de um ano para outro, a tabela mostra quantos itens foram respondidos. Esse percentual não é o mesmo índice dos painéis por escola de Infraestrutura, Acessibilidade e Conectividade, que usam outra composição. A referência é a média das demais escolas municipais elegíveis do mesmo município, sem a escola selecionada. Os valores financeiros são despesas liquidadas em reais nominais, sem correção pela inflação.',
 } as const;
 
 export interface OpcaoFiltro<T> {
@@ -129,6 +145,12 @@ function descreverPares(
 }
 
 const anosDaConsulta = (c: ComparacaoGastosEscolaModel): number[] => c.pontos.map((p) => p.ano);
+
+/** Ex.: "9 de 17 respostas positivas" ou, com itens sem resposta, "0 de 12 respostas positivas · 12 de 13 itens respondidos". */
+export function descreverCobertura(c: CoberturaIndicadorModel): string {
+  const base = `${c.positivos} de ${c.validos} respostas positivas`;
+  return c.validos < c.total ? `${base} · ${c.validos} de ${c.total} itens respondidos` : base;
+}
 
 /**
  * Layout comum dos dois gráficos: mesmos anos e margens, para os pontos ficarem alinhados. A
@@ -234,7 +256,15 @@ export function montarFiguraIndicadorEscola(
           anos,
           escola,
           CORES.escola,
-          c.pontos.map((p) => `<b>${p.ano}</b><br>${c.escola.nome}: ${percentual(p.indiceEscola)}`),
+          c.pontos.map((p) =>
+            [
+              `<b>${p.ano}</b>`,
+              `${c.escola.nome}: ${percentual(p.indiceEscola)}`,
+              ...(p.indiceEscola !== null && p.coberturaIndicador
+                ? [descreverCobertura(p.coberturaIndicador)]
+                : []),
+            ].join('<br>'),
+          ),
         ),
         ...semRotulos,
       },
@@ -262,10 +292,13 @@ export interface LinhaGastosEscolaModel {
   ano: number;
   gasto: string;
   gastoObs: string | null;
+  /** Sem despesa no ano (zero declarado não conta como ausência). */
+  gastoAusente: boolean;
   regional: string;
   regionalObs: string;
   indice: string;
   indiceObs: string | null;
+  indiceAusente: boolean;
   rede: string;
   redeObs: string | null;
   comparavel: boolean;
@@ -280,6 +313,15 @@ function observacaoGasto(p: PontoGastosEscolaModel): string | null {
     : motivos[p.disponibilidadeGasto];
 }
 
+function observacaoIndice(p: PontoGastosEscolaModel): string | null {
+  if (p.situacaoEscola === 'sem_vinculo') return 'Sem vínculo elegível no ano';
+  const cobertura = p.coberturaIndicador;
+  if (p.indiceEscola !== null) return cobertura ? descreverCobertura(cobertura) : null;
+  return cobertura?.validos === 0
+    ? `Nenhum dos ${cobertura.total} itens teve resposta válida`
+    : 'Sem informação no Censo Escolar';
+}
+
 /** Tabela ano a ano: a leitura acessível dos dois gráficos. */
 export function montarLinhasGastosEscola(c: ComparacaoGastosEscolaModel): LinhaGastosEscolaModel[] {
   const t = TEXTOS_ANALISE_ESCOLA_GASTOS;
@@ -287,18 +329,15 @@ export function montarLinhasGastosEscola(c: ComparacaoGastosEscolaModel): LinhaG
     ano: p.ano,
     gasto: formatarMoeda(p.gastoMunicipal),
     gastoObs: observacaoGasto(p),
+    gastoAusente: p.gastoMunicipal === null,
     regional:
       p.referenciaRegional.media === null
         ? t.semReferencia
         : formatarMoeda(p.referenciaRegional.media),
     regionalObs: descreverPares(p.referenciaRegional, 'municípios'),
     indice: p.indiceEscola === null ? t.semDados : formatarPercentual(p.indiceEscola),
-    indiceObs:
-      p.situacaoEscola === 'sem_vinculo'
-        ? 'Sem vínculo elegível no ano'
-        : p.situacaoEscola === 'sem_dados'
-          ? 'Sem informação no Censo Escolar'
-          : null,
+    indiceObs: observacaoIndice(p),
+    indiceAusente: p.indiceEscola === null,
     rede:
       p.referenciaEscolas.media === null
         ? t.semReferencia
@@ -321,15 +360,15 @@ export function montarAvisosGastosEscola(c: ComparacaoGastosEscolaModel): string
   const comparaveis = anosOnde(c, (p) => p.comparavel).length;
   if (comparaveis === 0) {
     avisos.push(
-      'Nenhum exercício do período tem, ao mesmo tempo, despesa municipal e índice da escola.',
+      'Nenhum exercício do período tem, ao mesmo tempo, despesa municipal e indicador da escola.',
     );
   } else if (comparaveis === 1) {
     avisos.push(
-      'Só um exercício tem despesa municipal e índice da escola: com um único ano, a evolução não pode ser comparada.',
+      'Só um exercício tem despesa municipal e indicador da escola: com um único ano, a evolução não pode ser comparada.',
     );
   } else if (comparaveis < total) {
     avisos.push(
-      `Despesa municipal e índice da escola aparecem juntos em ${comparaveis} de ${total} exercícios.`,
+      `Despesa municipal e indicador da escola aparecem juntos em ${comparaveis} de ${total} exercícios.`,
     );
   }
 
@@ -360,6 +399,18 @@ export function montarAvisosGastosEscola(c: ComparacaoGastosEscolaModel): string
   if (semIndice.length) {
     avisos.push(
       `Sem informação de ${c.rotuloIndicador} da escola no Censo Escolar em ${listarAnos(semIndice)}.`,
+    );
+  }
+  const parcial = anosOnde(
+    c,
+    (p) =>
+      p.indiceEscola !== null &&
+      !!p.coberturaIndicador &&
+      p.coberturaIndicador.validos < p.coberturaIndicador.total,
+  );
+  if (parcial.length) {
+    avisos.push(
+      `Em ${listarAnos(parcial)}, parte dos itens de ${c.rotuloIndicador} da escola ficou sem resposta válida: o percentual considera só os itens respondidos.`,
     );
   }
   const semRede = anosOnde(

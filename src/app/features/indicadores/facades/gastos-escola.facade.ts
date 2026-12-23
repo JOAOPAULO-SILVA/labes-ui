@@ -6,10 +6,22 @@ import { catchError, delay, map, shareReplay, switchMap, take } from 'rxjs/opera
 import { environment } from '../../../../environments/environment';
 import { ApiConfiguration } from '../../../core/api/api-configuration';
 import { getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet } from '../../../core/api/fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
-import { mapComparacaoGastosEscola, mapErroGastosEscola } from '../mappers/gastos-escola.mapper';
-import { gerarGastosEscolaFicticio } from '../mocks/gastos-escola.mock';
+import { getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet } from '../../../core/api/fn/gastos-educacao/get-escolas-elegiveis-gastos-educacao-municipios-co-municipio-escolas-get';
 import {
+  mapComparacaoGastosEscola,
+  mapErroEscolasElegiveis,
+  mapErroGastosEscola,
+  mapEscolasElegiveis,
+} from '../mappers/gastos-escola.mapper';
+import {
+  EscolaFicticiaGastos,
+  gerarEscolasElegiveisFicticias,
+  gerarGastosEscolaFicticio,
+} from '../mocks/gastos-escola.mock';
+import {
+  EscolasElegiveisResponseDto,
   GastosEscolaResponseDto,
+  ParametrosEscolasElegiveis,
   ParametrosGastosEscola,
 } from '../models/gastos-educacao.contrato';
 import { MunicipioGastosModel } from '../models/gastos-educacao.models';
@@ -24,8 +36,8 @@ import { InfraestruturaFacade } from './infraestrutura.facade';
 
 /**
  * Análise por Escola em Gastos com Educação (FE24): com `true`, a tela usa dados fictícios no
- * formato da BE21, com o aviso de prévia. Fica `true` até a BE21 (#115) chegar à main do
- * labes-api e ao Render. O padrão vem de `environment.gastosEscolaFicticia`.
+ * formato da BE21, com o aviso de prévia. A BE21 (#115) já está na main do labes-api e no Render,
+ * então o padrão (`environment.gastosEscolaFicticia`) é `false`.
  */
 export const GASTOS_ESCOLA_DADOS_FICTICIOS = new InjectionToken<boolean>(
   'GASTOS_ESCOLA_DADOS_FICTICIOS',
@@ -34,8 +46,8 @@ export const GASTOS_ESCOLA_DADOS_FICTICIOS = new InjectionToken<boolean>(
 
 /**
  * FE24 (#116): gastos municipais e regionais e o indicador de uma escola (H3 #109, BE21 #115).
- * As escolas do filtro são as da rede municipal no catálogo do SIE; a BE21 confirma a
- * elegibilidade (oferta de Ensino Fundamental) e responde 404 quando não há vínculo.
+ * O seletor traz as escolas municipais com Ensino Fundamental em pelo menos um ano do período,
+ * com os anos de vínculo; a comparação responde 404 para escola sem vínculo no período.
  */
 @Injectable({ providedIn: 'root' })
 export class GastosEscolaFacade {
@@ -49,8 +61,8 @@ export class GastosEscolaFacade {
   /** A tela avisa da prévia desde a abertura, antes de qualquer consulta. */
   readonly usaDadosFicticios = this.ficticio;
 
-  /** Escolas da rede municipal, lidas uma vez do catálogo. */
-  private readonly escolasMunicipais$: Observable<EscolaGastosModel[]> = defer(() =>
+  /** Só nos dados fictícios: escolas da rede municipal, lidas uma vez do catálogo do mapa. */
+  private readonly escolasMunicipais$: Observable<EscolaFicticiaGastos[]> = defer(() =>
     this.catalogo.listarEscolasParaBusca(),
   ).pipe(
     map((escolas) =>
@@ -66,15 +78,20 @@ export class GastosEscolaFacade {
     return this.gastos.listarMunicipios();
   }
 
-  /** Escolas municipais do município, em ordem alfabética. */
-  listarEscolas(coMunicipio: number): Observable<EscolaGastosModel[]> {
-    return this.escolasMunicipais$.pipe(
-      take(1),
-      map((escolas) =>
-        escolas
-          .filter((e) => e.codigoMunicipio === coMunicipio)
-          .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
-      ),
+  /** Escolas elegíveis do município no período, em ordem alfabética, com os anos de vínculo. */
+  listarEscolas(
+    coMunicipio: number,
+    anoInicio: number,
+    anoFim: number,
+  ): Observable<EscolaGastosModel[]> {
+    const params: ParametrosEscolasElegiveis = {
+      co_municipio: coMunicipio,
+      ano_inicio: anoInicio,
+      ano_fim: anoFim,
+    };
+    return this.consultarEscolas(params).pipe(
+      map((dto) => mapEscolasElegiveis(dto, coMunicipio)),
+      catchError((erro: unknown) => throwError(() => mapErroEscolasElegiveis(erro))),
     );
   }
 
@@ -90,6 +107,25 @@ export class GastosEscolaFacade {
     return this.consultar(params).pipe(
       map((dto) => mapComparacaoGastosEscola(dto, this.ficticio)),
       catchError((erro: unknown) => throwError(() => mapErroGastosEscola(erro))),
+    );
+  }
+
+  /** `GET /gastos-educacao/municipios/{co_municipio}/escolas` (BE21) ou o equivalente simulado. */
+  private consultarEscolas(
+    params: ParametrosEscolasElegiveis,
+  ): Observable<EscolasElegiveisResponseDto> {
+    if (!this.ficticio) {
+      return getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet(
+        this.http,
+        this.apiConfig.rootUrl,
+        params,
+      ).pipe(map((resposta) => resposta.body));
+    }
+    return this.escolasMunicipais$.pipe(
+      take(1),
+      switchMap((escolas) =>
+        defer(() => of(gerarEscolasElegiveisFicticias(params, escolas))).pipe(delay(this.latencia)),
+      ),
     );
   }
 

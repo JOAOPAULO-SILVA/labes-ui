@@ -58,6 +58,12 @@ interface FiltrosEscolaGastos {
   indicador: IndicadorEscolaGastos;
 }
 
+type EstadoEscolas =
+  | { tipo: 'sem_municipio' }
+  | { tipo: 'carregando' }
+  | { tipo: 'erro'; erro: ErroComparacaoMunicipioModel }
+  | { tipo: 'lista'; escolas: EscolaGastosModel[] };
+
 type EstadoComparacao =
   | { tipo: 'inicial' }
   | { tipo: 'carregando' }
@@ -132,7 +138,7 @@ export class GastosAnaliseEscolaPageComponent {
   protected readonly opcoesConta = OPCOES_CONTA_ESCOLA;
   protected readonly opcoesIndicador = OPCOES_INDICADOR_ESCOLA;
   protected readonly avisoFicticio =
-    'Os valores desta análise são simulados no formato do contrato da BE21 (#115), que ainda não está publicada na API. Despesas, médias regionais e índices escolares não são oficiais. Desative `gastosEscolaFicticia` no environment para consultar a API.';
+    'Os valores desta análise são simulados no formato da BE21 (#115): despesas, médias regionais, escolas e indicadores escolares não são oficiais. Desative `gastosEscolaFicticia` no environment para consultar a API.';
 
   private readonly municipios = toSignal(this.facade.listarMunicipios(), { initialValue: [] });
   protected readonly opcoesMunicipio = computed<AppSelectOption<number>[]>(() =>
@@ -146,35 +152,51 @@ export class GastosAnaliseEscolaPageComponent {
   protected readonly estado = signal<EstadoComparacao>({ tipo: 'inicial' });
   private readonly tentativa = signal(0);
 
-  /** Escolas municipais do município em edição. */
-  private readonly escolas = toSignal(
-    toObservable(computed(() => this.rascunho().municipio)).pipe(
-      distinctUntilChanged(),
-      switchMap((municipio) =>
-        municipio === null
-          ? of<EscolaGastosModel[] | null>([])
-          : this.facade.listarEscolas(municipio).pipe(startWith<EscolaGastosModel[] | null>(null)),
-      ),
-    ),
-    { initialValue: [] as EscolaGastosModel[] | null },
+  /** Escolas elegíveis do município e do período em edição (BE21). */
+  protected readonly estadoEscolas = signal<EstadoEscolas>({ tipo: 'sem_municipio' });
+  private readonly consultaEscolas = computed(
+    () => {
+      const { municipio, anos } = this.rascunho();
+      return municipio === null ? null : { municipio, inicio: anos[0], fim: anos[1] };
+    },
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
-  protected readonly carregandoEscolas = computed(() => this.escolas() === null);
-  protected readonly opcoesEscola = computed<AppSelectOption<number>[]>(() =>
-    (this.escolas() ?? []).map((e) => ({
+  private readonly escolas = computed(() => {
+    const e = this.estadoEscolas();
+    return e.tipo === 'lista' ? e.escolas : [];
+  });
+  protected readonly carregandoEscolas = computed(() => this.estadoEscolas().tipo === 'carregando');
+  protected readonly opcoesEscola = computed<AppSelectOption<number>[]>(() => {
+    const [inicio, fim] = this.rascunho().anos;
+    const anosDoPeriodo = fim - inicio + 1;
+    return this.escolas().map((e) => ({
       label: e.nome,
       value: e.codigo,
-      description: `INEP ${e.codigo}`,
-    })),
-  );
-  protected readonly placeholderEscola = computed(() =>
-    this.rascunho().municipio === null
-      ? this.textos.filtros.escolaSemMunicipio
-      : this.textos.filtros.escolaPlaceholder,
-  );
+      // Só detalha os anos quando a escola não tem vínculo em todo o período.
+      description:
+        e.anosElegiveis.length < anosDoPeriodo
+          ? `INEP ${e.codigo} · ${this.textos.filtros.vinculoEm(e.anosElegiveis)}`
+          : `INEP ${e.codigo}`,
+    }));
+  });
+  protected readonly placeholderEscola = computed(() => {
+    const f = this.textos.filtros;
+    const e = this.estadoEscolas();
+    if (e.tipo === 'sem_municipio') return f.escolaSemMunicipio;
+    if (e.tipo === 'carregando') return f.escolaCarregando;
+    if (e.tipo === 'erro') return f.escolaErro;
+    return e.escolas.length ? f.escolaPlaceholder : f.escolaSemOpcoes;
+  });
+  protected readonly dicaEscolas = computed(() => {
+    const e = this.estadoEscolas();
+    return e.tipo === 'erro'
+      ? this.textos.filtros.erroEscolas(e.erro.mensagem)
+      : this.textos.filtros.dicaEscolas;
+  });
 
   protected readonly aplicarDesabilitado = computed(() => {
     const r = this.rascunho();
-    return r.municipio === null || r.escola === null;
+    return r.municipio === null || r.escola === null || this.carregandoEscolas();
   });
 
   protected readonly comparacao = computed(() => {
@@ -197,7 +219,7 @@ export class GastosAnaliseEscolaPageComponent {
   );
 
   private nomeEscola(codigo: number | null): string | null {
-    return (this.escolas() ?? []).find((e) => e.codigo === codigo)?.nome ?? null;
+    return this.escolas().find((e) => e.codigo === codigo)?.nome ?? null;
   }
 
   protected readonly resumoFiltros = computed(() => {
@@ -262,14 +284,41 @@ export class GastosAnaliseEscolaPageComponent {
       this.visao()?.figuraGasto ? null : this.textos.semGasto(c.classificacao),
     ),
   );
+  /** Em erro, a mensagem e a nova tentativa ficam só no primeiro gráfico (um único alerta). */
   protected readonly mensagemIndicador = computed(() =>
-    this.mensagem((c) =>
-      this.visao()?.figuraIndicador ? null : this.textos.semIndice(c.rotuloIndicador),
-    ),
+    this.erro()
+      ? this.textos.semDadosGrafico
+      : this.mensagem((c) =>
+          this.visao()?.figuraIndicador ? null : this.textos.semIndice(c.rotuloIndicador),
+        ),
   );
 
   constructor() {
     this.lerUrl();
+
+    // Trocar município ou período recarrega as escolas e desfaz a escolha que deixou de valer.
+    toObservable(this.consultaEscolas)
+      .pipe(
+        switchMap((c) =>
+          c === null
+            ? of<EstadoEscolas>({ tipo: 'sem_municipio' })
+            : this.facade.listarEscolas(c.municipio, c.inicio, c.fim).pipe(
+                map((escolas): EstadoEscolas => ({ tipo: 'lista', escolas })),
+                catchError((erro: ErroComparacaoMunicipioModel) =>
+                  of<EstadoEscolas>({ tipo: 'erro', erro }),
+                ),
+                startWith<EstadoEscolas>({ tipo: 'carregando' }),
+              ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((estado) => {
+        this.estadoEscolas.set(estado);
+        const escola = this.rascunho().escola;
+        if (estado.tipo === 'lista' && !estado.escolas.some((e) => e.codigo === escola)) {
+          this.rascunho.update((r) => ({ ...r, escola: null }));
+        }
+      });
 
     const consulta = computed(() => ({ filtros: this.filtros(), tentativa: this.tentativa() }));
     toObservable(consulta)

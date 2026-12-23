@@ -10,12 +10,15 @@ import { ApiConfiguration } from '../api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { ConsultaAnualGastosResponse } from '../models/consulta-anual-gastos-response';
+import { EscolasElegiveisResponse } from '../models/escolas-elegiveis-response';
 import { FiltrosGastosResponse } from '../models/filtros-gastos-response';
 import { GastosEscolaResponse } from '../models/gastos-escola-response';
 import { getComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet } from '../fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
 import { GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params } from '../fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
 import { getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet } from '../fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params } from '../fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
+import { getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet } from '../fn/gastos-educacao/get-escolas-elegiveis-gastos-educacao-municipios-co-municipio-escolas-get';
+import { GetEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Params } from '../fn/gastos-educacao/get-escolas-elegiveis-gastos-educacao-municipios-co-municipio-escolas-get';
 import { getFiltrosGastosGastosEducacaoFiltrosGet } from '../fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
 import { GetFiltrosGastosGastosEducacaoFiltrosGet$Params } from '../fn/gastos-educacao/get-filtros-gastos-gastos-educacao-filtros-get';
 import { getSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet } from '../fn/gastos-educacao/get-serie-temporal-gastos-gastos-educacao-municipios-co-municipio-serie-temporal-get';
@@ -59,6 +62,39 @@ export class GastosEducacaoService extends BaseService {
   getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet(params: GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params, context?: HttpContext): Promise<ConsultaAnualGastosResponse> {
     const resp = this.getConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Response(params, context);
     return resp.then((r: StrictHttpResponse<ConsultaAnualGastosResponse>): ConsultaAnualGastosResponse => r.body);
+  }
+
+  /** Path part for operation `getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet()` */
+  static readonly GetEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGetPath = '/gastos-educacao/municipios/{co_municipio}/escolas';
+
+  /**
+   * Escolas municipais com Ensino Fundamental em pelo menos um ano do período.
+   *
+   * Mantém escolas com lacunas financeiras e informa os anos com vínculo escolar elegível.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Response(params: GetEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Params, context?: HttpContext): Promise<StrictHttpResponse<EscolasElegiveisResponse>> {
+    const obs = getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet(this.http, this.rootUrl, params, context);
+    return firstValueFrom(obs);
+  }
+
+  /**
+   * Escolas municipais com Ensino Fundamental em pelo menos um ano do período.
+   *
+   * Mantém escolas com lacunas financeiras e informa os anos com vínculo escolar elegível.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet(params: GetEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Params, context?: HttpContext): Promise<EscolasElegiveisResponse> {
+    const resp = this.getEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Response(params, context);
+    return resp.then((r: StrictHttpResponse<EscolasElegiveisResponse>): EscolasElegiveisResponse => r.body);
   }
 
   /** Path part for operation `getFiltrosGastosGastosEducacaoFiltrosGet()` */

@@ -1,23 +1,43 @@
 {
-  "_origem": "Respostas reais da rota da BE21 (#115), branch feature/SIE-115-comparacao-gastos-escola (d7b03b7), com a fixture de teste do back: matriz DCA real e escolas sintéticas (15000001 a 15000003 em Mocajuba, 15000004 em Bragança).",
+  "_origem": "Respostas reais da BE21 (#115) publicada no Render (labes-api 0.7.0), capturadas em 23/12/2026. A lista de escolas de Mocajuba foi reduzida a três das 51 escolas elegíveis.",
+  "escolasMocajuba": {
+    "descricao": "escolas_elegiveis",
+    "data": [
+      {
+        "co_entidade": 15076695,
+        "no_entidade": "E M E F CAMPO ALEGRE",
+        "anos_elegiveis": [2022, 2023, 2025]
+      },
+      {
+        "co_entidade": 15076865,
+        "no_entidade": "E M E F PADRE PEDRO HERMANS",
+        "anos_elegiveis": [2022, 2023, 2024, 2025]
+      },
+      {
+        "co_entidade": 15226204,
+        "no_entidade": "E M E I F BELA VISTA",
+        "anos_elegiveis": [2022, 2023, 2024, 2025]
+      }
+    ]
+  },
   "completa": {
     "descricao": "gastos_educacao_escola",
     "data": {
       "filtros": {
-        "co_entidade": 15000001,
-        "ano_inicio": 2024,
+        "co_entidade": 15076865,
+        "ano_inicio": 2022,
         "ano_fim": 2025,
         "conta": "12.361",
         "indicador": "infraestrutura"
       },
-      "no_entidade": "Escola teste",
+      "no_entidade": "E M E F PADRE PEDRO HERMANS",
       "municipio": {
         "co_municipio": 1504604,
         "no_municipio": "Mocajuba"
       },
       "regiao_imediata": "Cametá",
       "fonte_territorial": "IBGE, Divisão Regional do Brasil 2017, recorte do SIE",
-      "fonte_escolar": "Censo Escolar/INEP, perfis anuais e indicadores binários de presença",
+      "fonte_escolar": "Censo Escolar/INEP, infraestrutura. Percentual de respostas positivas entre respostas 0 ou 1, com pesos iguais (17 itens).",
       "fonte_financeira": {
         "nome": "DCA/Siconfi",
         "anexo": "I-E",
@@ -28,11 +48,77 @@
       "pontos": [
         {
           "gasto_municipal": {
+            "ano": 2022,
+            "valor": "53872412.19",
+            "disponibilidade": "declarado",
+            "participacao_percentual": 86.01,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2022&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "144240415.14",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": "52.94",
+          "cobertura_indicador": {
+            "positivos": 9,
+            "validos": 17,
+            "total": 17
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "24.26",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 48,
+            "pares_elegiveis": 48
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2023,
+            "valor": "70490549.16",
+            "disponibilidade": "declarado",
+            "participacao_percentual": 87.71,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2023&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "133109479.62",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": "52.94",
+          "cobertura_indicador": {
+            "positivos": 9,
+            "validos": 17,
+            "total": 17
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "25.78",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 47,
+            "pares_elegiveis": 47
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
             "ano": 2024,
             "valor": "68799916.83",
             "disponibilidade": "declarado",
             "participacao_percentual": 84.6,
-            "data_carga": "2026-12-12",
+            "data_carga": "2026-12-15",
             "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
           },
           "referencia_regional": {
@@ -43,14 +129,19 @@
             "pares_elegiveis": 3
           },
           "municipios_com_dados": [1502103, 1504000, 1505205],
-          "indicador_escola_percentual": "100",
+          "indicador_escola_percentual": "52.94",
+          "cobertura_indicador": {
+            "positivos": 9,
+            "validos": 17,
+            "total": 17
+          },
           "situacao_escola": "disponivel",
           "referencia_escolas": {
-            "media": "50.00",
+            "media": "26.27",
             "unidade": "%",
             "disponibilidade": "disponivel",
-            "pares_validos": 2,
-            "pares_elegiveis": 2
+            "pares_validos": 45,
+            "pares_elegiveis": 45
           },
           "comparavel": true
         },
@@ -60,7 +151,7 @@
             "valor": null,
             "disponibilidade": "anexo_sem_linhas",
             "participacao_percentual": null,
-            "data_carga": "2026-12-12",
+            "data_carga": "2026-12-15",
             "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2025&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
           },
           "referencia_regional": {
@@ -71,38 +162,43 @@
             "pares_elegiveis": 3
           },
           "municipios_com_dados": [1502103, 1504000, 1505205],
-          "indicador_escola_percentual": null,
-          "situacao_escola": "sem_dados",
+          "indicador_escola_percentual": "52.94",
+          "cobertura_indicador": {
+            "positivos": 9,
+            "validos": 17,
+            "total": 17
+          },
+          "situacao_escola": "disponivel",
           "referencia_escolas": {
-            "media": null,
+            "media": "24.75",
             "unidade": "%",
-            "disponibilidade": "sem_pares_validos",
-            "pares_validos": 0,
-            "pares_elegiveis": 2
+            "disponibilidade": "disponivel",
+            "pares_validos": 48,
+            "pares_elegiveis": 48
           },
           "comparavel": false
         }
       ]
     }
   },
-  "semPares": {
+  "conectividadeComLacunas": {
     "descricao": "gastos_educacao_escola",
     "data": {
       "filtros": {
-        "co_entidade": 15000004,
-        "ano_inicio": 2024,
+        "co_entidade": 15076695,
+        "ano_inicio": 2022,
         "ano_fim": 2025,
         "conta": "12",
-        "indicador": "infraestrutura"
+        "indicador": "conectividade"
       },
-      "no_entidade": "Escola teste",
+      "no_entidade": "E M E F CAMPO ALEGRE",
       "municipio": {
-        "co_municipio": 1501709,
-        "no_municipio": "Bragança"
+        "co_municipio": 1504604,
+        "no_municipio": "Mocajuba"
       },
-      "regiao_imediata": "Bragança",
+      "regiao_imediata": "Cametá",
       "fonte_territorial": "IBGE, Divisão Regional do Brasil 2017, recorte do SIE",
-      "fonte_escolar": "Censo Escolar/INEP, perfis anuais e indicadores binários de presença",
+      "fonte_escolar": "Censo Escolar/INEP, conectividade. Percentual de respostas positivas entre respostas 0 ou 1, com pesos iguais (13 itens).",
       "fonte_financeira": {
         "nome": "DCA/Siconfi",
         "anexo": "I-E",
@@ -113,11 +209,234 @@
       "pontos": [
         {
           "gasto_municipal": {
+            "ano": 2022,
+            "valor": "62632414.79",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2022&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "167267730.67",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": "30.77",
+          "cobertura_indicador": {
+            "positivos": 4,
+            "validos": 13,
+            "total": 13
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "37.34",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 48,
+            "pares_elegiveis": 48
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2023,
+            "valor": "80367001.92",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2023&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "166122426.83",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": "0",
+          "cobertura_indicador": {
+            "positivos": 0,
+            "validos": 12,
+            "total": 13
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "31.58",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 47,
+            "pares_elegiveis": 47
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2024,
+            "valor": "81320923.06",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "177420901.85",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": null,
+          "cobertura_indicador": null,
+          "situacao_escola": "sem_vinculo",
+          "referencia_escolas": {
+            "media": null,
+            "unidade": "%",
+            "disponibilidade": "lacuna",
+            "pares_validos": 0,
+            "pares_elegiveis": null
+          },
+          "comparavel": false
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2025,
+            "valor": null,
+            "disponibilidade": "anexo_sem_linhas",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2025&no_anexo=DCA-Anexo+I-E&id_ente=1504604"
+          },
+          "referencia_regional": {
+            "media": "189891749.99",
+            "unidade": "BRL",
+            "disponibilidade": "disponivel",
+            "pares_validos": 3,
+            "pares_elegiveis": 3
+          },
+          "municipios_com_dados": [1502103, 1504000, 1505205],
+          "indicador_escola_percentual": "8.33",
+          "cobertura_indicador": {
+            "positivos": 1,
+            "validos": 12,
+            "total": 13
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "28.65",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 48,
+            "pares_elegiveis": 48
+          },
+          "comparavel": false
+        }
+      ]
+    }
+  },
+  "semPares": {
+    "descricao": "gastos_educacao_escola",
+    "data": {
+      "filtros": {
+        "co_entidade": 15057097,
+        "ano_inicio": 2022,
+        "ano_fim": 2025,
+        "conta": "12",
+        "indicador": "acessibilidade"
+      },
+      "no_entidade": "E M E F ALTO URUMAJO",
+      "municipio": {
+        "co_municipio": 1501709,
+        "no_municipio": "Bragança"
+      },
+      "regiao_imediata": "Bragança",
+      "fonte_territorial": "IBGE, Divisão Regional do Brasil 2017, recorte do SIE",
+      "fonte_escolar": "Censo Escolar/INEP, acessibilidade. Percentual de respostas positivas entre respostas 0 ou 1, com pesos iguais (10 itens).",
+      "fonte_financeira": {
+        "nome": "DCA/Siconfi",
+        "anexo": "I-E",
+        "estagio": "liquidada",
+        "recorte_contabil": "exceto_intraorcamentarias",
+        "unidade": "BRL"
+      },
+      "pontos": [
+        {
+          "gasto_municipal": {
+            "ano": 2022,
+            "valor": "158584500.30",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2022&no_anexo=DCA-Anexo+I-E&id_ente=1501709"
+          },
+          "referencia_regional": {
+            "media": null,
+            "unidade": "BRL",
+            "disponibilidade": "sem_pares",
+            "pares_validos": 0,
+            "pares_elegiveis": 0
+          },
+          "municipios_com_dados": [],
+          "indicador_escola_percentual": "11.11",
+          "cobertura_indicador": {
+            "positivos": 1,
+            "validos": 9,
+            "total": 10
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "13.95",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 126,
+            "pares_elegiveis": 126
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
+            "ano": 2023,
+            "valor": "171338283.51",
+            "disponibilidade": "declarado",
+            "participacao_percentual": null,
+            "data_carga": "2026-12-15",
+            "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2023&no_anexo=DCA-Anexo+I-E&id_ente=1501709"
+          },
+          "referencia_regional": {
+            "media": null,
+            "unidade": "BRL",
+            "disponibilidade": "sem_pares",
+            "pares_validos": 0,
+            "pares_elegiveis": 0
+          },
+          "municipios_com_dados": [],
+          "indicador_escola_percentual": "0",
+          "cobertura_indicador": {
+            "positivos": 0,
+            "validos": 9,
+            "total": 10
+          },
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "12.53",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 126,
+            "pares_elegiveis": 126
+          },
+          "comparavel": true
+        },
+        {
+          "gasto_municipal": {
             "ano": 2024,
             "valor": "198818033.77",
             "disponibilidade": "declarado",
             "participacao_percentual": null,
-            "data_carga": "2026-12-12",
+            "data_carga": "2026-12-15",
             "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo+I-E&id_ente=1501709"
           },
           "referencia_regional": {
@@ -128,16 +447,21 @@
             "pares_elegiveis": 0
           },
           "municipios_com_dados": [],
-          "indicador_escola_percentual": null,
-          "situacao_escola": "sem_dados",
-          "referencia_escolas": {
-            "media": null,
-            "unidade": "%",
-            "disponibilidade": "sem_pares",
-            "pares_validos": 0,
-            "pares_elegiveis": 0
+          "indicador_escola_percentual": "11.11",
+          "cobertura_indicador": {
+            "positivos": 1,
+            "validos": 9,
+            "total": 10
           },
-          "comparavel": false
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "13.46",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 120,
+            "pares_elegiveis": 120
+          },
+          "comparavel": true
         },
         {
           "gasto_municipal": {
@@ -145,7 +469,7 @@
             "valor": "209533330.71",
             "disponibilidade": "declarado",
             "participacao_percentual": null,
-            "data_carga": "2026-12-12",
+            "data_carga": "2026-12-15",
             "url_dca": "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2025&no_anexo=DCA-Anexo+I-E&id_ente=1501709"
           },
           "referencia_regional": {
@@ -156,16 +480,21 @@
             "pares_elegiveis": 0
           },
           "municipios_com_dados": [],
-          "indicador_escola_percentual": null,
-          "situacao_escola": "sem_dados",
-          "referencia_escolas": {
-            "media": null,
-            "unidade": "%",
-            "disponibilidade": "sem_pares",
-            "pares_validos": 0,
-            "pares_elegiveis": 0
+          "indicador_escola_percentual": "11.11",
+          "cobertura_indicador": {
+            "positivos": 1,
+            "validos": 9,
+            "total": 10
           },
-          "comparavel": false
+          "situacao_escola": "disponivel",
+          "referencia_escolas": {
+            "media": "15.77",
+            "unidade": "%",
+            "disponibilidade": "disponivel",
+            "pares_validos": 119,
+            "pares_elegiveis": 119
+          },
+          "comparavel": true
         }
       ]
     }
@@ -181,6 +510,13 @@
     "status": 422,
     "corpo": {
       "detail": "Selecione pelo menos dois exercícios em ordem crescente."
+    }
+  },
+  "erroMunicipioForaDoSie": {
+    "status": 404,
+    "corpo": {
+      "code": "not_found",
+      "message": "Município fora do recorte do SIE."
     }
   }
 }
