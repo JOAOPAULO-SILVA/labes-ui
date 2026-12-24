@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Observable,
   Subject,
@@ -23,6 +23,7 @@ import {
 import { AppButtonComponent } from '../../../../../shared/ui/button/app-button.component';
 import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
+import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
 import { AvisoDadosFicticiosComponent } from '../../../components/aviso-dados-ficticios/aviso-dados-ficticios.component';
 import { ComparacaoResumoComponent } from '../../../components/comparacao-resumo/comparacao-resumo.component';
 import { FiltrosAnaliseComponent } from '../../../components/filtros-analise/filtros-analise.component';
@@ -31,6 +32,7 @@ import { GastosEducacaoFacade } from '../../../facades/gastos-educacao.facade';
 import { ConsultaAnualGastosModel } from '../../../models/gastos-educacao.models';
 import { ErroComparacaoMunicipioModel } from '../../../models/infraestrutura.models';
 import { injectTelaCompacta } from '../../../utils/tela-compacta';
+import { ABAS_GASTOS_EDUCACAO } from '../abas-gastos-educacao';
 import {
   TEXTOS_CONSULTA_ANUAL_GASTOS,
   descreverFonteGastos,
@@ -78,6 +80,7 @@ const ERROS_RECUPERAVEIS = new Set([
   imports: [
     FormsModule,
     RouterLink,
+    AbasAnaliseTemporalComponent,
     AppButtonComponent,
     AppSelectComponent,
     AvisoDadosFicticiosComponent,
@@ -97,6 +100,9 @@ export class GastosConsultaAnualPageComponent {
   private readonly facade = inject(GastosEducacaoFacade);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  protected readonly abas = ABAS_GASTOS_EDUCACAO;
   /** Município vindo da série temporal (FE23): aplica sozinho quando os exercícios chegam. */
   private aplicarAoCarregarExercicios = false;
 
@@ -255,6 +261,7 @@ export class GastosConsultaAnualPageComponent {
   protected aplicar(): void {
     if (this.aplicarDesabilitado()) return;
     this.filtros.set(this.rascunho());
+    this.sincronizarUrl();
   }
 
   /** "Limpar": volta ao estado inicial, sem município. */
@@ -262,6 +269,17 @@ export class GastosConsultaAnualPageComponent {
     this.rascunho.set(FILTROS_VAZIOS);
     this.filtros.set(FILTROS_VAZIOS);
     this.municipioRascunho$.next(null);
+    this.sincronizarUrl();
+  }
+
+  /** A URL guarda o município: recarregar ou trocar de aba mantém a seleção. */
+  private sincronizarUrl(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { municipio: this.filtros().municipio },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Abrir a gaveta parte dos filtros aplicados; fechar sem aplicar descarta o rascunho. */

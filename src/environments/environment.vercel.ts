@@ -7,4 +7,6 @@ export const environment = {
   gastosFicticio: false,
   /** Gastos com Educação, série temporal (FE23): `false` consome a BE20 (#104), já publicada. */
   gastosSerieFicticia: false,
+  /** Gastos com Educação, Análise por Escola (FE24): `false` consome a BE21 (#115), já publicada. */
+  gastosEscolaFicticia: false,
 } as const;

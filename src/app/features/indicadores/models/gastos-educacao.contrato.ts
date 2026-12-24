@@ -1,3 +1,11 @@
+import { GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params } from '../../../core/api/fn/gastos-educacao/get-comparacao-escola-gastos-educacao-escolas-co-entidade-comparacao-get';
+import { GetEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Params } from '../../../core/api/fn/gastos-educacao/get-escolas-elegiveis-gastos-educacao-municipios-co-municipio-escolas-get';
+import { CoberturaIndicador } from '../../../core/api/models/cobertura-indicador';
+import { ComparacaoAnualEscola } from '../../../core/api/models/comparacao-anual-escola';
+import { EscolaElegivel } from '../../../core/api/models/escola-elegivel';
+import { EscolasElegiveisResponse } from '../../../core/api/models/escolas-elegiveis-response';
+import { GastosEscolaResponse } from '../../../core/api/models/gastos-escola-response';
+import { ReferenciaPares } from '../../../core/api/models/referencia-pares';
 import { GetConsultaAnualGastosEducacaoMunicipiosCoMunicipioGet$Params } from '../../../core/api/fn/gastos-educacao/get-consulta-anual-gastos-educacao-municipios-co-municipio-get';
 import { ConsultaAnualGastosResponse } from '../../../core/api/models/consulta-anual-gastos-response';
 import { ContaEducacao } from '../../../core/api/models/conta-educacao';
@@ -34,3 +42,22 @@ export type PontoSerieGastosEducacaoDto = PontoSerieTemporalGastos;
 export type SerieGastosEducacaoResponseDto = SerieTemporalGastosResponse;
 export type ParametrosSerieGastos =
   GetSerieTemporalGastosGastosEducacaoMunicipiosCoMunicipioSerieTemporalGet$Params;
+
+/**
+ * BE21 (Taiga #115): gastos municipais e regionais e o indicador da escola. Contrato publicado na
+ * main do labes-api e no Render (`docs/gastos-educacao/BE21_COMPARACAO_ESCOLA.md`).
+ */
+export type GastosEscolaResponseDto = GastosEscolaResponse;
+export type ComparacaoAnualEscolaDto = ComparacaoAnualEscola;
+export type ReferenciaParesDto = ReferenciaPares;
+export type CoberturaIndicadorDto = CoberturaIndicador;
+/** `GET /gastos-educacao/escolas/{co_entidade}/comparacao?ano_inicio=&ano_fim=&conta=&indicador=`. */
+export type ParametrosGastosEscola =
+  GetComparacaoEscolaGastosEducacaoEscolasCoEntidadeComparacaoGet$Params;
+
+/** BE21, seletor: escolas municipais com Ensino Fundamental em pelo menos um ano do período. */
+export type EscolasElegiveisResponseDto = EscolasElegiveisResponse;
+export type EscolaElegivelDto = EscolaElegivel;
+/** `GET /gastos-educacao/municipios/{co_municipio}/escolas?ano_inicio=&ano_fim=`. */
+export type ParametrosEscolasElegiveis =
+  GetEscolasElegiveisGastosEducacaoMunicipiosCoMunicipioEscolasGet$Params;

@@ -14,6 +14,7 @@
  * - Acará, 2022: total da função ausente, então nenhuma participação é calculada;
  * - Altamira, 2021: recorte sem dados (as quatro contas `sem_informacao`);
  * - Gurupá: um único exercício (2024);
+ * - Acará e Mocajuba: sem 2025 (anexo sem linhas), como na auditoria da DAD13 (os demais vão até 2025);
  * - Porto de Moz: município sem exercícios carregados (lista vazia);
  * - Breves, 2020: falha do warehouse (503), para exercitar o estado de erro.
  * Município fora do SIE responde 404 com `{ code, message }`, como a BE16.
@@ -38,7 +39,10 @@ import {
 } from '../models/gastos-educacao.contrato';
 import { MUNICIPIOS_SIE } from './distorcao-idade-serie.mock';
 
-export const ANOS_GASTOS_FICTICIOS: readonly number[] = [2019, 2020, 2021, 2022, 2023, 2024];
+export const ANOS_GASTOS_FICTICIOS: readonly number[] = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
+
+/** Como na auditoria da DAD13 (#103): Acará e Mocajuba não têm o anexo de 2025 na DCA. */
+const SEM_2025: ReadonlySet<number> = new Set([1500206, 1504604]);
 
 const SUBFUNCOES: readonly ContaEducacaoDto[] = ['12.361', '12.362', '12.364'];
 
@@ -103,7 +107,7 @@ function anosDoMunicipio(co: number): readonly number[] {
   }
   if (co === MUNICIPIO.portoDeMoz) return [];
   if (co === MUNICIPIO.gurupa) return [2024];
-  return ANOS_GASTOS_FICTICIOS;
+  return SEM_2025.has(co) ? ANOS_GASTOS_FICTICIOS.filter((a) => a < 2025) : ANOS_GASTOS_FICTICIOS;
 }
 
 /** Pseudoaleatório determinístico em [0, 1) a partir do recorte. */
@@ -266,7 +270,8 @@ export function gerarSerieGastosFicticia({
       pontos.push({
         ...base,
         valor: null,
-        disponibilidade: 'lacuna',
+        // Na DCA, o Anexo I-E de 2025 de Acará e Mocajuba existe, mas sem linhas (DAD13).
+        disponibilidade: SEM_2025.has(co_municipio) && ano === 2025 ? 'anexo_sem_linhas' : 'lacuna',
         participacao_percentual: null,
       });
       continue;

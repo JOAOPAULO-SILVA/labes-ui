@@ -42,6 +42,7 @@ export const ABAS_ANALISE_TEMPORAL_INFRAESTRUTURA: readonly AbaAnaliseTemporal[]
           [routerLink]="aba.rota"
           routerLinkActive="is-ativa"
           [routerLinkActiveOptions]="{ exact: aba.exata ?? false }"
+          [queryParamsHandling]="preservarConsulta() ? 'preserve' : ''"
           ariaCurrentWhenActive="page"
         >
           <i [class]="'pi ' + aba.icone" aria-hidden="true"></i>
@@ -102,4 +103,6 @@ export const ABAS_ANALISE_TEMPORAL_INFRAESTRUTURA: readonly AbaAnaliseTemporal[]
 export class AbasAnaliseTemporalComponent {
   readonly abas = input<readonly AbaAnaliseTemporal[]>(ABAS_ANALISE_TEMPORAL_INFRAESTRUTURA);
   readonly rotuloNavegacao = input('Visões da análise temporal');
+  /** Mantém a consulta da URL (ex.: `?municipio=`) ao trocar de aba, como em Gastos com Educação. */
+  readonly preservarConsulta = input(false);
 }

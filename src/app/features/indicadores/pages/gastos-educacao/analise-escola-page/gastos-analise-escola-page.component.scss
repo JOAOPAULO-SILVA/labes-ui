@@ -1,0 +1,136 @@
+/* FE24: reaproveita o layout das demais telas de Gastos com Educação (FE22 e FE23). */
+.aviso-municipal {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #c9dcf5;
+  border-left: 4px solid var(--sie-color-primary);
+  border-radius: 8px;
+  background: #f5f9ff;
+
+  i {
+    margin-top: 2px;
+    color: var(--sie-color-primary);
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    color: #17213d;
+    font-size: 0.9rem;
+    font-weight: 900;
+  }
+
+  p {
+    margin: 0;
+    color: var(--sie-color-text);
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+}
+
+.contexto-escola {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #17213d;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+
+  i {
+    color: var(--sie-color-primary);
+  }
+}
+
+/* Cinco colunas: a primeira (exercício) fica estreita e as quatro de valores dividem o resto. */
+.tabela-gastos-escola .tabela-taxas__num {
+  width: 22%;
+}
+
+/* O valor (R$ ou %) não quebra, como na FE23; as observações abaixo dele quebram linha. */
+.tabela-gastos-escola td small {
+  white-space: normal;
+}
+
+.fonte-dados--lista {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+}
+
+/*
+ * Até 760 px (a tela compacta do SIE), as cinco colunas não cabem: cada exercício vira um bloco,
+ * com o nome da coluna à esquerda e o valor à direita. O cabeçalho continua disponível para
+ * leitores de tela.
+ */
+@media (max-width: 760px) {
+  .tabela-gastos-escola {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      display: block;
+      padding: 10px 0;
+      border-bottom: 1px solid #e4ebf4;
+    }
+
+    tbody th,
+    tbody td {
+      display: block;
+      width: auto;
+      padding: 3px 0;
+      border: 0;
+    }
+
+    tbody th {
+      color: #17213d;
+      font-size: 0.95rem;
+      font-weight: 800;
+
+      small {
+        display: inline;
+        margin-left: 6px;
+      }
+    }
+
+    // Mesma especificidade da largura fixa das colunas, declarada depois: vale no modo empilhado.
+    .tabela-taxas__num {
+      width: auto;
+    }
+
+    tbody td {
+      display: grid;
+      grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+      column-gap: 12px;
+
+      &::before {
+        content: attr(data-rotulo);
+        grid-row: span 2;
+        color: var(--sie-color-muted);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-align: left;
+        text-transform: uppercase;
+      }
+    }
+  }
+}

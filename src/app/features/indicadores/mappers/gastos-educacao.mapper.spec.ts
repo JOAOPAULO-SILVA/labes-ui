@@ -274,11 +274,16 @@ describe('gastos-educacao.mock, série temporal (FE23, contrato da BE20)', () =>
     }
   });
 
-  it('marca lacuna fora do catálogo, conta não declarada e zero declarado', () => {
+  it('marca lacuna fora do catálogo, anexo vazio, conta não declarada e zero declarado', () => {
+    expect(serieFicticia(1503101, '12').pontos.find((p) => p.ano === 2023)).toMatchObject({
+      valor: null,
+      disponibilidade: 'lacuna',
+    });
+    // DAD13: o Anexo I-E de 2025 de Mocajuba não tem linhas, como responde a BE20.
     expect(serieFicticia(MOCAJUBA, '12').pontos.at(-1)).toMatchObject({
       ano: 2025,
       valor: null,
-      disponibilidade: 'lacuna',
+      disponibilidade: 'anexo_sem_linhas',
     });
     expect(
       serieFicticia(1501402, '12.364').pontos.every((p) => p.disponibilidade !== 'declarado'),

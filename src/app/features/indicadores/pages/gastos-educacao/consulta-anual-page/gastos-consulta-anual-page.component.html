@@ -1,4 +1,9 @@
 <div class="analise-temporal-page">
+  <app-abas-analise-temporal
+    [abas]="abas"
+    [preservarConsulta]="true"
+    rotuloNavegacao="Visões de Gastos com Educação"
+  />
   <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
 
   @if (ficticio()) {

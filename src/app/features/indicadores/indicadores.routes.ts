@@ -178,4 +178,12 @@ export const indicadoresRoutes: Routes = [
         (m) => m.GastosAnaliseTemporalPageComponent,
       ),
   },
+  {
+    // FE24 (H3 #109): gastos do município e da região ao lado do indicador de uma escola.
+    path: 'gastos-educacao/analise-escola',
+    loadComponent: () =>
+      import('./pages/gastos-educacao/analise-escola-page/gastos-analise-escola-page.component').then(
+        (m) => m.GastosAnaliseEscolaPageComponent,
+      ),
+  },
 ];
