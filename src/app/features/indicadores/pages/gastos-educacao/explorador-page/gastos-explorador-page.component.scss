@@ -142,13 +142,138 @@
   margin-top: 8px;
 }
 
+/* FE26: a linha escolhida abre a evolução temporal comparada abaixo da tabela. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.explorador__dica {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0 0 10px;
+  color: var(--sie-color-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+
+  .pi {
+    color: var(--sie-color-primary);
+  }
+}
+
+.tabela-explorador tbody tr {
+  cursor: pointer;
+}
+
+.tabela-explorador tbody tr:hover > * {
+  background: #f8fbff;
+}
+
+/* Além do fundo, uma faixa à esquerda marca a linha do gráfico (não depende só da cor). */
+.tabela-explorador .explorador__linha--selecionada {
+  > * {
+    background: #eef5ff;
+  }
+
+  > th {
+    box-shadow: inset 4px 0 0 var(--sie-color-primary);
+  }
+}
+
+/* O nome da conta é o botão da linha: mantém a aparência de texto da tabela. */
+.explorador__ver {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--sie-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.explorador-evolucao {
+  display: grid;
+  gap: 14px;
+  // Ao rolar até a seção, o título não fica sob o cabeçalho fixo do site.
+  scroll-margin-top: calc(var(--sie-header-offset, 104px) + 12px);
+}
+
+.explorador-evolucao__topo {
+  h2 {
+    margin: 0 0 4px;
+    color: #17213d;
+    font-size: 0.96rem;
+    font-weight: 900;
+  }
+
+  p {
+    margin: 0;
+    color: var(--sie-color-muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+}
+
+.explorador-evolucao__valores h3 {
+  margin: 0 0 12px;
+  color: #17213d;
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+/* Quatro colunas: o exercício fica com o espaço que sobra das três de valores. */
+.tabela-evolucao-explorador .tabela-taxas__num {
+  width: 26%;
+}
+
+.tabela-evolucao-explorador td small {
+  white-space: normal;
+}
+
+.explorador-evolucao__ano-tabela > * {
+  background: #f5f9ff;
+}
+
+.tabela-evolucao-explorador .explorador-evolucao__marca {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e3edff;
+  color: var(--sie-color-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
 /*
  * Até 760 px (a tela compacta do SIE), as cinco colunas não cabem: cada conta vira um bloco, com
  * o nome da coluna à esquerda e o valor à direita. O cabeçalho continua disponível para leitores
  * de tela.
  */
 @media (max-width: 760px) {
-  .tabela-explorador {
+  .explorador-evolucao {
+    scroll-margin-top: calc(var(--sie-header-offset, 140px) + 12px);
+  }
+
+  .tabela-explorador,
+  .tabela-evolucao-explorador {
     thead {
       position: absolute;
       width: 1px;
@@ -189,6 +314,17 @@
       padding-left: 0;
     }
 
+    // Empilhada, a faixa da linha escolhida passa da célula do nome para o bloco inteiro.
+    .explorador__linha--selecionada {
+      padding-left: 12px;
+      box-shadow: inset 4px 0 0 var(--sie-color-primary);
+      background: #eef5ff;
+
+      > th {
+        box-shadow: none;
+      }
+    }
+
     tbody td {
       display: grid;
       grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
@@ -203,6 +339,8 @@
         letter-spacing: 0.04em;
         text-align: left;
         text-transform: uppercase;
+        // Sem isso, o rótulo herdaria o `nowrap` do valor (FE23) e invadiria a coluna do valor.
+        white-space: normal;
       }
     }
   }

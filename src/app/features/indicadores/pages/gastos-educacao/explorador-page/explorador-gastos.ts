@@ -23,7 +23,11 @@ import {
 } from '../consulta-anual-page/consulta-anual-gastos';
 
 /** Subfunções declaradas por menos da metade dos 22 municípios (matriz da DAD16, 2022–2025). */
-const CONTAS_COBERTURA_PARCIAL: ReadonlySet<string> = new Set(['12.362', '12.364', '12.367']);
+export const CONTAS_COBERTURA_PARCIAL: ReadonlySet<string> = new Set([
+  '12.362',
+  '12.364',
+  '12.367',
+]);
 
 export const TEXTOS_EXPLORADOR_GASTOS = {
   titulo: 'Gastos com Educação • Explorador de despesas',

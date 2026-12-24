@@ -5,16 +5,19 @@ import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GastosExploradorFacade } from '../../../facades/gastos-explorador.facade';
-import { mapExploradorGastos } from '../../../mappers/gastos-explorador.mapper';
+import { mapExploradorGastos, mapSerieExplorador } from '../../../mappers/gastos-explorador.mapper';
 import { MUNICIPIOS_SIE } from '../../../mocks/distorcao-idade-serie.mock';
 import { gerarComparacaoMunicipiosFicticia } from '../../../mocks/gastos-explorador.mock';
 import {
   ConsultaExploradorModel,
+  ConsultaSerieExploradorModel,
   ExploradorGastosModel,
   MedidaExplorador,
   ReferenciaExplorador,
+  SerieExploradorModel,
 } from '../../../models/gastos-explorador.models';
 import { ErroComparacaoMunicipioModel } from '../../../models/infraestrutura.models';
+import { TEXTOS_EVOLUCAO_EXPLORADOR as TEXTOS_EVOLUCAO } from './evolucao-explorador';
 import { GastosExploradorPageComponent } from './gastos-explorador-page.component';
 
 const ACARA = 1500206;
@@ -39,6 +42,21 @@ const modelo = (c: ConsultaExploradorModel): ExploradorGastosModel =>
     nome,
   );
 
+const modeloSerie = (c: ConsultaSerieExploradorModel): SerieExploradorModel =>
+  mapSerieExplorador(
+    [2022, 2023, 2024, 2025].map((exercicio) =>
+      gerarComparacaoMunicipiosFicticia({
+        co_municipio_a: c.principal,
+        co_municipio_b: c.comparado,
+        exercicio,
+        estagio: 'liquidada',
+      }),
+    ),
+    c,
+    false,
+    nome,
+  );
+
 interface Pagina {
   alterarPrincipal(m: number | null): void;
   alterarComparado(m: number | null): void;
@@ -55,23 +73,47 @@ interface Pagina {
   resumoFiltros(): string;
 }
 
-describe('GastosExploradorPageComponent (FE25)', () => {
+describe('GastosExploradorPageComponent (FE25 e FE26)', () => {
   let harness: RouterTestingHarness;
   let pagina: Pagina;
   let respostas: Subject<ExploradorGastosModel>[];
+  let respostasSerie: Subject<SerieExploradorModel>[];
   let ficticio: boolean;
   const obterExplorador = vi.fn();
+  const obterSerie = vi.fn();
 
   const raiz = () => harness.routeNativeElement as HTMLElement;
   const texto = () => raiz().textContent ?? '';
   const render = () => harness.detectChanges();
-  const linhas = () => [...raiz().querySelectorAll<HTMLTableRowElement>('tbody tr')];
+  const tabela = () => raiz().querySelector<HTMLTableElement>('.tabela-explorador');
+  const linhas = () => [
+    ...raiz().querySelectorAll<HTMLTableRowElement>('.tabela-explorador tbody tr'),
+  ];
   const linhasVisiveis = () => linhas().filter((l) => !l.hidden);
   const responder = (i = respostas.length - 1) => {
     const consulta = obterExplorador.mock.calls[i][0] as ConsultaExploradorModel;
     respostas[i].next(modelo(consulta));
     render();
   };
+  const responderSerie = (i = respostasSerie.length - 1) => {
+    const consulta = obterSerie.mock.calls[i][0] as ConsultaSerieExploradorModel;
+    respostasSerie[i].next(modeloSerie(consulta));
+    render();
+  };
+  const secaoEvolucao = () => raiz().querySelector<HTMLElement>('.explorador-evolucao');
+  const tituloEvolucao = () =>
+    secaoEvolucao()?.querySelector('figcaption')?.textContent?.trim() ?? '';
+  const linhasEvolucao = () => [
+    ...raiz().querySelectorAll<HTMLTableRowElement>('.tabela-evolucao-explorador tbody tr'),
+  ];
+  const cabecalhosEvolucao = () =>
+    [...raiz().querySelectorAll('.tabela-evolucao-explorador thead th')].map((th) =>
+      th.textContent?.trim(),
+    );
+  const botaoLinha = (conta: string) =>
+    raiz().querySelector<HTMLButtonElement>(
+      `#explorador-linha-${conta.replace('.', '-')} .explorador__ver`,
+    )!;
 
   const abrir = async (url: string) => {
     pagina = (await harness.navigateByUrl(url, GastosExploradorPageComponent)) as unknown as Pagina;
@@ -93,6 +135,12 @@ describe('GastosExploradorPageComponent (FE25)', () => {
       respostas.push(s);
       return s;
     });
+    respostasSerie = [];
+    obterSerie.mockReset().mockImplementation(() => {
+      const s = new Subject<SerieExploradorModel>();
+      respostasSerie.push(s);
+      return s;
+    });
 
     TestBed.configureTestingModule({
       providers: [
@@ -109,6 +157,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
                 { codigo: MOCAJUBA, nome: 'Mocajuba' },
               ]),
             obterExplorador,
+            obterSerie,
           }),
         },
       ],
@@ -146,10 +195,12 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     expect(raiz().querySelector('[aria-busy="true"]')).not.toBeNull();
 
     responder();
-    expect(raiz().querySelector('caption')?.textContent).toContain(
+    expect(tabela()?.querySelector('caption')?.textContent).toContain(
       'Exercício 2024 · Reais nominais (R$) · Mocajuba × Cametá',
     );
-    const cabecalhos = [...raiz().querySelectorAll('thead th')].map((th) => th.textContent?.trim());
+    const cabecalhos = [...tabela()!.querySelectorAll('thead th')].map((th) =>
+      th.textContent?.trim(),
+    );
     expect(cabecalhos[1]).toBe('Mocajuba');
     expect(cabecalhos[2]).toBe('Cametá');
     expect(linhasVisiveis()).toHaveLength(7);
@@ -170,7 +221,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     consultar(MOCAJUBA, CAMETA);
     responder();
     const destaque = () =>
-      raiz().querySelector('thead .explorador__referencia')?.textContent?.trim() ?? '';
+      tabela()?.querySelector('thead .explorador__referencia')?.textContent?.trim() ?? '';
     expect(destaque()).toContain('Média regional');
     expect(destaque()).toContain('Referência escolhida');
 
@@ -281,7 +332,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     responder(0);
     expect(linhas()).toHaveLength(0);
     responder(1);
-    expect(raiz().querySelector('caption')?.textContent).toContain('Mocajuba × Belém');
+    expect(tabela()?.querySelector('caption')?.textContent).toContain('Mocajuba × Belém');
   });
 
   it('lê a consulta da URL e grava a nova ao aplicar', async () => {
@@ -307,6 +358,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
           ano: 2023,
           medida: 'participacao',
           referencia: 'sie',
+          conta: '12',
         },
         queryParamsHandling: 'merge',
         replaceUrl: true,
@@ -324,5 +376,184 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     ficticio = true;
     await abrir('/explorador');
     expect(texto()).toContain('A consulta comparativa (BE22, #117) já está no labes-api');
+  });
+
+  describe('evolução temporal (FE26)', () => {
+    const abrirConsulta = async (url = '/explorador?municipio=1504604&comparado=1502103') => {
+      await abrir(url);
+      responder();
+    };
+
+    it('ao aplicar, pede a evolução da função 12 com os mesmos municípios e a medida', async () => {
+      await abrir('/explorador');
+      expect(obterSerie).not.toHaveBeenCalled();
+      consultar(MOCAJUBA, CAMETA);
+      expect(obterSerie).toHaveBeenCalledWith({
+        principal: MOCAJUBA,
+        comparado: CAMETA,
+        conta: '12',
+        medida: 'valor',
+      });
+
+      responder();
+      expect(tituloEvolucao()).toBe('Evolução de Educação (12) · R$ nominais');
+      expect(texto()).toContain(TEXTOS_EVOLUCAO.carregando);
+      expect(secaoEvolucao()?.querySelector('figure')?.getAttribute('aria-busy')).toBe('true');
+
+      responderSerie();
+      expect(linhasEvolucao().map((l) => l.querySelector('th')?.textContent?.trim())).toEqual([
+        '2022',
+        '2023',
+        '2024 Ano da tabela',
+        '2025',
+      ]);
+      expect(cabecalhosEvolucao()).toEqual([
+        'Exercício',
+        'Mocajuba',
+        'Cametá',
+        'Média regional (região de Cametá)',
+      ]);
+      expect(botaoLinha('12').getAttribute('aria-current')).toBe('true');
+      expect(linhas()[0].classList).toContain('explorador__linha--selecionada');
+    });
+
+    it('clicar numa linha ou ativar o botão dela troca a classificação, o título e os valores', async () => {
+      await abrirConsulta();
+      responderSerie();
+
+      // A linha inteira responde ao clique.
+      linhas()[1].click();
+      render();
+      expect(obterSerie).toHaveBeenLastCalledWith({
+        principal: MOCAJUBA,
+        comparado: CAMETA,
+        conta: '12.361',
+        medida: 'valor',
+      });
+      // O título acompanha a linha antes da resposta; os valores anteriores saem da tela.
+      expect(tituloEvolucao()).toBe('Evolução de Ensino Fundamental (12.361) · R$ nominais');
+      expect(linhasEvolucao()).toHaveLength(0);
+
+      responderSerie();
+      const ano2024 = linhasEvolucao()[2];
+      expect(ano2024.textContent).toContain('R$ 68.799.916,83');
+      expect(ano2024.textContent).toContain('R$ 145.951.631,99');
+      expect(ano2024.querySelector('td')?.getAttribute('data-rotulo')).toBe('Mocajuba');
+      expect(botaoLinha('12.361').getAttribute('aria-current')).toBe('true');
+      expect(botaoLinha('12').getAttribute('aria-current')).toBeNull();
+      expect(texto()).toContain('Mocajuba: sem informação de Ensino Fundamental em 2025.');
+
+      // O nome é um botão nativo: Enter e Espaço disparam o mesmo clique.
+      const botao = botaoLinha('12.364');
+      expect(botao.tagName).toBe('BUTTON');
+      expect(botao.type).toBe('button');
+      expect(botao.getAttribute('aria-describedby')).toBe('explorador-dica-selecao');
+      expect(raiz().querySelector('#explorador-dica-selecao')?.textContent).toContain(
+        TEXTOS_EVOLUCAO.instrucao,
+      );
+      botao.click();
+      render();
+      expect(obterSerie).toHaveBeenCalledTimes(3);
+      expect(obterSerie).toHaveBeenLastCalledWith(expect.objectContaining({ conta: '12.364' }));
+      expect(tituloEvolucao()).toBe('Evolução de Ensino Superior (12.364) · R$ nominais');
+    });
+
+    it('mantém municípios, medida e referência; a referência só troca a terceira linha', async () => {
+      await abrirConsulta();
+      linhas()[1].click();
+      render();
+      responderSerie();
+
+      pagina.alterarReferencia('sie');
+      pagina.aplicar();
+      render();
+      expect(obterSerie).toHaveBeenCalledTimes(2);
+      expect(cabecalhosEvolucao()[3]).toBe('Média do SIE');
+      expect(linhasEvolucao()[2].textContent).toContain('R$ 158.462.763,52');
+
+      // A medida muda a série, mas a linha escolhida continua a mesma.
+      pagina.alterarMedida('participacao');
+      pagina.aplicar();
+      render();
+      expect(obterSerie).toHaveBeenLastCalledWith({
+        principal: MOCAJUBA,
+        comparado: CAMETA,
+        conta: '12.361',
+        medida: 'participacao',
+      });
+      responder();
+      responderSerie();
+      expect(tituloEvolucao()).toBe(
+        'Evolução de Ensino Fundamental (12.361) · % do total da função 12',
+      );
+      expect(linhasEvolucao()[2].textContent).toContain('84,60%');
+    });
+
+    it('o botão de expandir não troca a linha do gráfico', async () => {
+      await abrirConsulta();
+      raiz().querySelector<HTMLButtonElement>('.explorador__alternar')!.click();
+      render();
+      expect(obterSerie).toHaveBeenCalledTimes(1);
+      expect(botaoLinha('12').getAttribute('aria-current')).toBe('true');
+    });
+
+    it('a função 12 em participação explica que não se aplica, sem tabela', async () => {
+      await abrirConsulta('/explorador?municipio=1504604&comparado=1502103&medida=participacao');
+      responderSerie();
+      expect(secaoEvolucao()?.textContent).toContain(TEXTOS_EVOLUCAO.naoSeAplica);
+      expect(linhasEvolucao()).toHaveLength(0);
+      expect(secaoEvolucao()?.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('em erro na série, um único alerta com nova tentativa, sem apagar a tabela', async () => {
+      await abrirConsulta();
+      const erro: ErroComparacaoMunicipioModel = {
+        codigo: 'warehouse_unavailable',
+        mensagem: 'O serviço de dados está indisponível.',
+      };
+      respostasSerie[0].error(erro);
+      render();
+      const alertas = raiz().querySelectorAll('[role="alert"]');
+      expect(alertas).toHaveLength(1);
+      expect(alertas[0].textContent).toContain('O serviço de dados está indisponível.');
+      expect(linhas()).toHaveLength(7);
+
+      secaoEvolucao()!.querySelector<HTMLButtonElement>('.btn-acao')!.click();
+      render();
+      expect(obterSerie).toHaveBeenCalledTimes(2);
+      responderSerie();
+      expect(linhasEvolucao()).toHaveLength(4);
+      expect(raiz().querySelectorAll('[role="alert"]')).toHaveLength(0);
+    });
+
+    it('lê a linha escolhida da URL e grava a nova ao selecionar', async () => {
+      await abrirConsulta('/explorador?municipio=1504604&comparado=1502103&conta=12.362');
+      expect(obterSerie).toHaveBeenCalledWith(expect.objectContaining({ conta: '12.362' }));
+      expect(botaoLinha('12.362').getAttribute('aria-current')).toBe('true');
+
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate');
+      linhas()[1].click();
+      expect(navegar).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: expect.objectContaining({ municipio: MOCAJUBA, conta: '12.361' }),
+        }),
+      );
+    });
+
+    it('ignora na URL uma conta fora do explorador', async () => {
+      await abrirConsulta('/explorador?municipio=1504604&comparado=1502103&conta=12.999');
+      expect(obterSerie).toHaveBeenCalledWith(expect.objectContaining({ conta: '12' }));
+    });
+
+    it('"Limpar" volta à função 12 e tira a evolução da tela', async () => {
+      await abrirConsulta('/explorador?municipio=1504604&comparado=1502103&conta=12.364');
+      responderSerie();
+      pagina.limpar();
+      render();
+      expect(secaoEvolucao()).toBeNull();
+      consultar(MOCAJUBA, BELEM);
+      expect(obterSerie).toHaveBeenLastCalledWith(expect.objectContaining({ conta: '12' }));
+    });
   });
 });

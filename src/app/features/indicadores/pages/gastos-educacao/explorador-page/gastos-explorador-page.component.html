@@ -128,6 +128,10 @@
             />
           </div>
         </div>
+        <p class="explorador__dica" id="explorador-dica-selecao">
+          <i class="pi pi-chart-line" aria-hidden="true"></i>
+          {{ textosEvolucao.instrucao }}
+        </p>
 
         <div class="tabela-taxas__rolagem">
           <!-- Em telas estreitas o CSS empilha as linhas; os papéis mantêm a leitura como tabela. -->
@@ -168,11 +172,14 @@
             </thead>
             <tbody role="rowgroup">
               @for (linha of v.linhas; track linha.conta) {
+                <!-- FE26: a linha inteira seleciona a conta do gráfico; o botão do nome dá o acesso por teclado. -->
                 <tr
                   role="row"
                   [id]="idLinha(linha.conta)"
                   [hidden]="linha.oculta"
                   [class.explorador__subfuncao]="linha.nivel === 1"
+                  [class.explorador__linha--selecionada]="linha.conta === contaEvolucao()"
+                  (click)="selecionarConta(linha.conta)"
                 >
                   <th scope="row" role="rowheader">
                     <div class="explorador__classificacao">
@@ -187,7 +194,7 @@
                               ? textos.recolher(linha.nome)
                               : textos.expandir(linha.nome)
                           "
-                          (click)="alternar(linha.conta)"
+                          (click)="alternar(linha.conta); $event.stopPropagation()"
                         >
                           <i
                             class="pi"
@@ -197,10 +204,16 @@
                           ></i>
                         </button>
                       }
-                      <span class="explorador__nome">
+                      <!-- Sem (click) próprio: o clique sobe até a linha. -->
+                      <button
+                        type="button"
+                        class="explorador__nome explorador__ver"
+                        aria-describedby="explorador-dica-selecao"
+                        [attr.aria-current]="linha.conta === contaEvolucao() ? 'true' : null"
+                      >
                         {{ linha.nome }}
                         <small>{{ linha.codigo }}</small>
-                      </span>
+                      </button>
                     </div>
                   </th>
                   @for (celula of linha.celulas; track $index) {
@@ -233,6 +246,98 @@
             <p class="gastos-estado" role="status">{{ textos.busca.vazio(busca()) }}</p>
           }
         </div>
+      </section>
+
+      <!-- Fora da região viva da página: o aviso de status abaixo resume cada troca de linha. -->
+      <section
+        #secaoEvolucao
+        class="explorador-evolucao"
+        aria-labelledby="explorador-evolucao-titulo"
+        aria-live="off"
+      >
+        <div class="explorador-evolucao__topo">
+          <h2 id="explorador-evolucao-titulo">{{ textosEvolucao.tituloSecao }}</h2>
+          <p>{{ textosEvolucao.dica }}</p>
+        </div>
+        <p class="sr-only" role="status">{{ anuncioEvolucao() }}</p>
+
+        <app-comparacao-grafico
+          [titulo]="tituloEvolucao()"
+          [figuraPronta]="evolucao()?.figura ?? null"
+          [legenda]="[]"
+          altura="420px"
+          [carregando]="carregandoSerie()"
+          [descricaoCarregando]="textosEvolucao.carregando"
+          [mensagem]="mensagemEvolucao()"
+          [erro]="!!erroSerie()"
+          [acaoLabel]="podeTentarSerie() ? 'Tentar novamente' : null"
+          (acao)="tentarSerieNovamente()"
+        />
+
+        @if (evolucao(); as ev) {
+          @if (ev.avisos.length) {
+            <ul class="gastos-avisos" aria-label="Lacunas e limites da evolução">
+              @for (aviso of ev.avisos; track aviso) {
+                <li>
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>
+                  <span>{{ aviso }}</span>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (ev.figura) {
+            <div class="tabela-taxas explorador-evolucao__valores">
+              <h3>{{ textosEvolucao.tituloTabela }}</h3>
+              <div class="tabela-taxas__rolagem">
+                <table class="tabela-evolucao-explorador" role="table">
+                  <caption>
+                    {{
+                      tituloEvolucao()
+                    }}
+                  </caption>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">{{ textosEvolucao.colunaAno }}</th>
+                      @for (coluna of ev.colunas; track $index) {
+                        <th scope="col" role="columnheader" class="tabela-taxas__num">
+                          {{ coluna }}
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    @for (linha of ev.linhas; track linha.ano) {
+                      <tr role="row" [class.explorador-evolucao__ano-tabela]="linha.anoTabela">
+                        <th scope="row" role="rowheader">
+                          {{ linha.ano }}
+                          @if (linha.anoTabela) {
+                            <small class="explorador-evolucao__marca">{{
+                              textosEvolucao.anoTabela
+                            }}</small>
+                          }
+                        </th>
+                        @for (celula of linha.celulas; track $index) {
+                          <td
+                            role="cell"
+                            class="tabela-taxas__num"
+                            [class.tabela-taxas__sem-dados]="celula.ausente"
+                            [attr.data-rotulo]="celula.rotulo"
+                          >
+                            <span class="explorador__valor">{{ celula.texto }}</span>
+                            @if (celula.observacao; as obs) {
+                              <small>{{ obs }}</small>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        }
       </section>
 
       <ul class="fonte-dados fonte-dados--lista" aria-label="Fonte e grupos de referência">
