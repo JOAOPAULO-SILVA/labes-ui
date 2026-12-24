@@ -173,11 +173,16 @@ describe('GastosConsultaAnualPageComponent (FE22)', () => {
     );
   });
 
-  it('mostra as abas das três visões de Gastos com Educação', () => {
+  it('mostra as abas das quatro visões de Gastos com Educação', () => {
     const abas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a')].map((a) =>
       a.textContent?.trim(),
     );
-    expect(abas).toEqual(['Consulta anual', 'Análise temporal', 'Análise por Escola']);
+    expect(abas).toEqual([
+      'Consulta anual',
+      'Análise temporal',
+      'Análise por Escola',
+      'Explorador',
+    ]);
   });
 
   it('"Limpar" volta ao estado inicial', () => {

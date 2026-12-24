@@ -1,0 +1,261 @@
+<div class="analise-temporal-page">
+  <app-abas-analise-temporal
+    [abas]="abas"
+    [preservarConsulta]="true"
+    rotuloNavegacao="Visões de Gastos com Educação"
+  />
+
+  <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
+
+  @if (ficticio()) {
+    <app-aviso-dados-ficticios [texto]="textos.avisoFicticio" />
+  }
+
+  <app-filtros-analise
+    [campos]="camposExplorador"
+    [acoes]="acoesExplorador"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicar()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #camposExplorador>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoMunicipios }}</span>
+      <app-select
+        [id]="'explorador-principal-select'"
+        [label]="textos.filtros.principal"
+        [placeholder]="textos.filtros.principalPlaceholder"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesPrincipal()"
+        [searchable]="true"
+        [showClear]="true"
+        [hint]="textos.filtros.principalDica"
+        [ngModel]="rascunho().principal"
+        (ngModelChange)="alterarPrincipal($event)"
+      />
+      <app-select
+        [id]="'explorador-comparado-select'"
+        [label]="textos.filtros.comparado"
+        [placeholder]="textos.filtros.comparadoPlaceholder"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesComparado()"
+        [searchable]="true"
+        [showClear]="true"
+        [ngModel]="rascunho().comparado"
+        (ngModelChange)="alterarComparado($event)"
+      />
+    </div>
+
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">{{ textos.filtros.grupoConsulta }}</span>
+      <app-select
+        [id]="'explorador-ano-select'"
+        [label]="textos.filtros.ano"
+        [options]="opcoesAno"
+        [ngModel]="rascunho().ano"
+        (ngModelChange)="alterarAno($event)"
+      />
+      <app-select
+        [id]="'explorador-medida-select'"
+        [label]="textos.filtros.medida"
+        [options]="opcoesMedida"
+        [ngModel]="rascunho().medida"
+        (ngModelChange)="alterarMedida($event)"
+      />
+      <app-select
+        [id]="'explorador-referencia-select'"
+        [label]="textos.filtros.referencia"
+        [options]="opcoesReferencia"
+        [hint]="textos.filtros.referenciaDica"
+        [ngModel]="rascunho().referencia"
+        (ngModelChange)="alterarReferencia($event)"
+      />
+    </div>
+  </ng-template>
+
+  <ng-template #acoesExplorador>
+    <app-button label="Limpar" variant="secondary" (clicked)="limpar()" />
+    <app-button label="Aplicar" [disabled]="aplicarDesabilitado()" (clicked)="aplicar()" />
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite" [attr.aria-busy]="carregando()">
+    @if (estado().tipo === 'inicial') {
+      <p class="gastos-estado">{{ textos.inicial }}</p>
+    } @else if (carregando()) {
+      <p class="gastos-estado">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        {{ textos.carregando }}
+      </p>
+    } @else if (erro(); as e) {
+      <div class="gastos-estado gastos-estado--erro" role="alert">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ e.mensagem }}</span>
+        @if (podeTentarNovamente()) {
+          <app-button label="Tentar novamente" variant="secondary" (clicked)="tentarNovamente()" />
+        }
+      </div>
+    }
+
+    @if (visao(); as v) {
+      @if (v.avisos.length) {
+        <ul class="gastos-avisos" aria-label="Cobertura do exercício">
+          @for (aviso of v.avisos; track aviso) {
+            <li>
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <span>{{ aviso }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      <section class="tabela-taxas explorador" aria-labelledby="explorador-tabela-titulo">
+        <div class="explorador__topo">
+          <h2 id="explorador-tabela-titulo">{{ textos.tituloTabela }}</h2>
+          <div class="explorador__busca">
+            <app-input
+              inputId="explorador-busca"
+              [label]="textos.busca.rotulo"
+              [placeholder]="textos.busca.placeholder"
+              [hint]="textos.busca.dica"
+              [ngModel]="busca()"
+              (ngModelChange)="alterarBusca($event)"
+            />
+          </div>
+        </div>
+
+        <div class="tabela-taxas__rolagem">
+          <!-- Em telas estreitas o CSS empilha as linhas; os papéis mantêm a leitura como tabela. -->
+          <table class="tabela-explorador" role="table">
+            <caption>
+              {{
+                v.legenda
+              }}
+            </caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">{{ textos.colunas.classificacao }}</th>
+                <th scope="col" role="columnheader" class="tabela-taxas__num">{{ v.principal }}</th>
+                <th scope="col" role="columnheader" class="tabela-taxas__num">{{ v.comparado }}</th>
+                <th
+                  scope="col"
+                  role="columnheader"
+                  class="tabela-taxas__num"
+                  [class.explorador__referencia]="indiceReferencia() === 2"
+                >
+                  {{ textos.colunas.regional }}
+                  @if (indiceReferencia() === 2) {
+                    <small>{{ textos.referenciaEscolhida }}</small>
+                  }
+                </th>
+                <th
+                  scope="col"
+                  role="columnheader"
+                  class="tabela-taxas__num"
+                  [class.explorador__referencia]="indiceReferencia() === 3"
+                >
+                  {{ textos.colunas.sie }}
+                  @if (indiceReferencia() === 3) {
+                    <small>{{ textos.referenciaEscolhida }}</small>
+                  }
+                </th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (linha of v.linhas; track linha.conta) {
+                <tr
+                  role="row"
+                  [id]="idLinha(linha.conta)"
+                  [hidden]="linha.oculta"
+                  [class.explorador__subfuncao]="linha.nivel === 1"
+                >
+                  <th scope="row" role="rowheader">
+                    <div class="explorador__classificacao">
+                      @if (linha.alternavel) {
+                        <button
+                          type="button"
+                          class="explorador__alternar"
+                          [attr.aria-expanded]="linha.expandida"
+                          [attr.aria-controls]="linha.idsFilhas"
+                          [attr.aria-label]="
+                            linha.expandida
+                              ? textos.recolher(linha.nome)
+                              : textos.expandir(linha.nome)
+                          "
+                          (click)="alternar(linha.conta)"
+                        >
+                          <i
+                            class="pi"
+                            [class.pi-chevron-down]="linha.expandida"
+                            [class.pi-chevron-right]="!linha.expandida"
+                            aria-hidden="true"
+                          ></i>
+                        </button>
+                      }
+                      <span class="explorador__nome">
+                        {{ linha.nome }}
+                        <small>{{ linha.codigo }}</small>
+                      </span>
+                    </div>
+                  </th>
+                  @for (celula of linha.celulas; track $index) {
+                    <td
+                      role="cell"
+                      class="tabela-taxas__num explorador__celula"
+                      [class.explorador__celula--principal]="$index === 0"
+                      [class.explorador__celula--comparado]="$index === 1"
+                      [class.explorador__celula--media]="$index > 1"
+                      [class.explorador__referencia]="$index === indiceReferencia()"
+                      [class.tabela-taxas__sem-dados]="celula.ausente"
+                      [attr.data-rotulo]="celula.rotulo"
+                    >
+                      <span class="explorador__valor">{{ celula.texto }}</span>
+                      @if (celula.barra !== null) {
+                        <span class="explorador__barra" aria-hidden="true">
+                          <span [style.width.%]="celula.barra"></span>
+                        </span>
+                      }
+                      @if (celula.observacao; as obs) {
+                        <small>{{ obs }}</small>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (!v.linhas.length) {
+            <p class="gastos-estado" role="status">{{ textos.busca.vazio(busca()) }}</p>
+          }
+        </div>
+      </section>
+
+      <ul class="fonte-dados fonte-dados--lista" aria-label="Fonte e grupos de referência">
+        <li>
+          <i class="pi pi-database" aria-hidden="true"></i>
+          {{ v.fonte }}
+        </li>
+        @for (grupo of v.grupos; track grupo) {
+          <li>
+            <i class="pi pi-users" aria-hidden="true"></i>
+            {{ grupo }}
+          </li>
+        }
+      </ul>
+    }
+
+    <aside class="como-interpretar" aria-labelledby="como-interpretar-explorador-titulo">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div>
+        <h2 id="como-interpretar-explorador-titulo">Como interpretar</h2>
+        <p>{{ textos.comoInterpretar }}</p>
+        <p>{{ textos.novidades }}</p>
+      </div>
+    </aside>
+  </div>
+</div>

@@ -186,4 +186,12 @@ export const indicadoresRoutes: Routes = [
         (m) => m.GastosAnaliseEscolaPageComponent,
       ),
   },
+  {
+    // FE25 (H4 #110): explorador de despesas por função e subfunção, com dois municípios.
+    path: 'gastos-educacao/explorador',
+    loadComponent: () =>
+      import('./pages/gastos-educacao/explorador-page/gastos-explorador-page.component').then(
+        (m) => m.GastosExploradorPageComponent,
+      ),
+  },
 ];

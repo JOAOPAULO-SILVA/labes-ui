@@ -20,4 +20,9 @@ export const ABAS_GASTOS_EDUCACAO: readonly AbaAnaliseTemporal[] = [
     rota: '/indicadores/gastos-educacao/analise-escola',
     icone: 'pi-building',
   },
+  {
+    rotulo: 'Explorador',
+    rota: '/indicadores/gastos-educacao/explorador',
+    icone: 'pi-sitemap',
+  },
 ];

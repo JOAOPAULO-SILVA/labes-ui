@@ -153,10 +153,15 @@ describe('GastosAnaliseEscolaPageComponent (FE24)', () => {
     expect(raiz().querySelector('app-aviso-dados-ficticios')).toBeNull();
   });
 
-  it('mostra as três visões de Gastos com Educação', async () => {
+  it('mostra as quatro visões de Gastos com Educação', async () => {
     await abrir('/escola');
     const abas = [...raiz().querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(abas).toEqual(['Consulta anual', 'Análise temporal', 'Análise por Escola']);
+    expect(abas).toEqual([
+      'Consulta anual',
+      'Análise temporal',
+      'Análise por Escola',
+      'Explorador',
+    ]);
   });
 
   it('escolher o município carrega as escolas elegíveis do período, com os anos de vínculo', async () => {
