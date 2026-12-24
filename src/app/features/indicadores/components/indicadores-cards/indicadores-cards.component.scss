@@ -43,6 +43,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Em duas colunas, com número ímpar de cartões, o último fica centralizado (como no Início). */
+@media (min-width: 761px) {
+  .indicadores-grid--quatro > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - 32px) / 2);
+  }
+}
+
 .indicadores-card {
   position: relative;
   display: grid;

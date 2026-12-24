@@ -18,6 +18,15 @@
   margin-top: 44px;
 }
 
+/* Número ímpar de cartões (FE31: cinco): o último fica centralizado, na largura dos demais. */
+@media (min-width: 761px) {
+  .indicators-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - 32px) / 2);
+  }
+}
+
 .indicator-card {
   position: relative;
   display: grid;
