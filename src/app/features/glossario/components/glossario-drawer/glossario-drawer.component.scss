@@ -22,7 +22,10 @@ $white: #ffffff;
   border: none;
   box-shadow: 0 8px 24px rgba(25, 94, 173, 0.4);
   cursor: pointer;
-  z-index: 9998;
+  // Acima do conteúdo da página (painel de filtros e controles do mapa também usam 1000, mas o
+  // botão vem depois no DOM) e abaixo das listas e dos modais do PrimeNG, que começam em 1001.
+  // Com 9998 o botão cobria o "Aplicar" da gaveta de filtros no celular.
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
