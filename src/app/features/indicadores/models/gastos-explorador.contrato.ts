@@ -1,147 +1,136 @@
 /**
- * BE22 (Taiga #117): consulta comparativa de despesas educacionais. **PROPOSTA do front, ainda
- * não publicada no labes-api.** Rotas, regras e pontos a confirmar estão em
- * `docs/contratos/gastos-educacao-explorador-be22.md`. Quando a BE22 entrar no OpenAPI, estes
- * tipos dão lugar aos gerados em `core/api` (como aconteceu com a BE20 e a BE21) e só o mapper
- * precisa acompanhar.
+ * BE22 (Taiga #117): comparação municipal das despesas com Educação, publicada na main do
+ * labes-api (PR #41, `app/schemas/gastos_comparacao.py` e
+ * `docs/gastos-educacao/BE22_COMPARACAO_MUNICIPAL.md`). A rota ainda não está no `openapi.json`
+ * do front: quando entrar, estes tipos dão lugar aos gerados em `core/api` (como aconteceu com a
+ * BE20 e a BE21) e só o mapper precisa acompanhar.
  *
- * Segue as convenções da BE19, da BE20 e da DAD15: envelope `{ descricao, data }`, município
- * pelo código IBGE, decimais em string com duas casas e `null` para indisponível (nunca zero).
+ * Uma chamada traz um exercício e um estágio, com as sete contas de cada um dos dois municípios.
+ * Cada município tem a própria média regional (os demais municípios do SIE na sua região
+ * imediata) e a média do conjunto SIE. Decimais vêm em string com duas casas e `null` é
+ * indisponível (nunca zero).
  */
 
-/** `valor`: R$ nominais. `participacao`: % da subfunção no total oficial da função 12. */
-export type MedidaExploradorDto = 'valor' | 'participacao';
+/** Função 12 e as seis subfunções da DAD16, nesta ordem. */
+export type CodigoContaGastosDto =
+  | '12'
+  | '12.361'
+  | '12.362'
+  | '12.364'
+  | '12.365'
+  | '12.366'
+  | '12.367';
 
-/**
- * Estado de uma célula municipal. Só `declarado` traz valor (inclusive zero). Os quatro
- * primeiros vêm da DCA (DAD13/DAD16); os três últimos só existem na medida `participacao`
- * (DAD15, `estado_percentual_municipal`).
- */
-export type DisponibilidadeExploradorDto =
+/** Coluna do Anexo I-E. O explorador começa pelas liquidadas (FE25). */
+export type EstagioDespesaDto = 'empenhada' | 'liquidada' | 'paga';
+
+/** Só `declarado` tem valor; zero declarado continua `declarado`. */
+export type EstadoFonteDespesaDto =
   | 'declarado'
   | 'sem_linha'
+  | 'estagio_indisponivel'
+  | 'sem_valor'
+  | 'anexo_sem_linhas'
+  | 'sem_registro';
+
+export type EstadoParticipacaoDto =
+  | 'disponivel'
+  | 'nao_aplicavel'
+  | 'sem_linha'
+  | 'estagio_indisponivel'
   | 'sem_valor'
   | 'anexo_sem_linhas'
   | 'sem_registro'
-  | 'estagio_indisponivel'
   | 'total_ausente'
-  | 'total_nao_positivo'
-  | 'nao_aplicavel';
+  | 'total_nao_positivo';
 
-/** Estado de uma média de referência (DAD15, `estado_regional_*`). */
-export type EstadoReferenciaExploradorDto =
+export type StatusReferenciaDto =
+  | 'nao_aplicavel'
   | 'completa'
   | 'parcial'
   | 'par_unico_baixa_cobertura'
   | 'sem_pares_territoriais'
   | 'sem_pares_com_dados_validos'
-  | 'nao_aplicavel';
+  | 'sem_dados_validos';
 
-export interface MunicipioExploradorDto {
+export interface MunicipioComparadoDto {
   co_municipio: number;
   no_municipio: string;
-}
-
-export interface ValorMunicipioExploradorDto {
-  co_municipio: number;
-  /** R$ com duas casas (`"81320923.06"`) ou percentual de 0 a 100 (`"84.60"`); `null` sem valor. */
-  valor: string | null;
-  disponibilidade: DisponibilidadeExploradorDto;
-}
-
-export interface MediaReferenciaExploradorDto {
-  /** Média simples na unidade da medida; `null` quando não há municípios com dado. */
-  valor: string | null;
-  estado: EstadoReferenciaExploradorDto;
-  /** Códigos IBGE dos municípios cujo valor entrou na média (o denominador). */
-  municipios_considerados: number[];
-  /** Tamanho do grupo: pares possíveis na região (sem o principal) ou os municípios do SIE. */
-  municipios_possiveis: number;
-}
-
-/** Uma conta da DCA com os quatro valores comparados, no mesmo ano, estágio e recorte. */
-export interface LinhaExploradorDto {
-  /** `"12"`, `"12.361"`, ... Novas subfunções (DAD16) entram como novas linhas. */
-  conta: string;
-  nome: string;
-  /** Conta agregadora (`"12"` para as subfunções); `null` na função. */
-  conta_pai: string | null;
-  /** Na ordem `[principal, comparado]`. */
-  municipios: ValorMunicipioExploradorDto[];
-  /** Demais municípios do SIE na região imediata do principal (exclui o principal). */
-  media_regional: MediaReferenciaExploradorDto;
-  /** Todos os municípios do SIE com informação válida, inclusive os dois selecionados. */
-  media_sie: MediaReferenciaExploradorDto;
-}
-
-export interface RegiaoImediataExploradorDto {
   co_regiao_imediata: string;
   no_regiao_imediata: string;
-  /** Demais municípios do SIE na região do principal, em ordem crescente de código. */
-  pares_possiveis: number[];
 }
 
-export interface FonteExploradorDto {
-  nome: string;
-  anexo: string;
-  /** `liquidada` por enquanto; `empenhada` e `paga` entram depois da validação da DAD16. */
-  estagio: string;
-  recorte_contabil: string;
-  /** AAAA-MM-DD da carga mais recente usada na resposta, ou `null`. */
+export interface FonteComparacaoGastosDto {
+  nome: 'DCA/Siconfi';
+  anexo: 'DCA-Anexo I-E';
+  estagio: EstagioDespesaDto;
+  /** Ex.: "Despesas Liquidadas". */
+  coluna: string;
+  recorte_contabil: 'exceto_intraorcamentarias';
+  unidade: 'BRL';
+}
+
+/** Média regional ou do SIE, em reais e em participação, com os denominadores. */
+export interface ReferenciaComparacaoGastosDto {
+  media_valor_brl: string | null;
+  municipios_validos_valor: number;
+  /** Pares possíveis na região (sem o município) ou os 22 do SIE. */
+  denominador_municipios: number;
+  cobertura_valor_percentual: string | null;
+  municipios_considerados_valor: number[];
+  disponibilidade_valor: Exclude<StatusReferenciaDto, 'nao_aplicavel'>;
+  media_participacao_percentual: string | null;
+  municipios_validos_participacao: number | null;
+  cobertura_participacao_percentual: string | null;
+  municipios_considerados_participacao: number[] | null;
+  disponibilidade_participacao: StatusReferenciaDto;
+}
+
+export interface ContaComparacaoGastosDto {
+  conta: CodigoContaGastosDto;
+  classificacao: string;
+  valor_municipal_brl: string | null;
+  estado_fonte: EstadoFonteDespesaDto;
+  participacao_municipal_percentual: string | null;
+  estado_participacao: EstadoParticipacaoDto;
+  /** AAAA-MM-DD. */
   data_carga: string | null;
+  url_dca: string | null;
+  referencia_regional: ReferenciaComparacaoGastosDto;
+  diferenca_regional_valor_brl: string | null;
+  diferenca_regional_pontos_percentuais: string | null;
+  comparavel_regional_valor: boolean;
+  comparavel_regional_percentual: boolean | null;
+  referencia_sie: ReferenciaComparacaoGastosDto;
+  diferenca_sie_valor_brl: string | null;
+  diferenca_sie_pontos_percentuais: string | null;
+  comparavel_sie_valor: boolean;
+  comparavel_sie_percentual: boolean | null;
 }
 
-interface ContextoExploradorDto {
-  municipio_principal: MunicipioExploradorDto;
-  municipio_comparado: MunicipioExploradorDto;
-  regiao_imediata: RegiaoImediataExploradorDto;
-  /** Total de municípios do SIE (denominador da média do SIE). */
-  municipios_sie: number;
-  fonte: FonteExploradorDto;
-  unidade: 'BRL' | 'percentual';
+export interface MunicipioComContasComparadasDto {
+  municipio: MunicipioComparadoDto;
+  /** As sete contas, na ordem de `CodigoContaGastosDto`. */
+  contas: ContaComparacaoGastosDto[];
 }
 
-/** `GET /gastos-educacao/municipios/{co_municipio}/comparativo` (FE25). */
-export interface ExploradorGastosResponseDto {
-  descricao: 'comparativo_gastos_educacao';
-  data: ContextoExploradorDto & {
-    filtros: { ano: number; medida: MedidaExploradorDto };
-    /** Função 12 seguida das subfunções, na ordem de exibição. */
-    linhas: LinhaExploradorDto[];
+/** `GET /gastos-educacao/comparacao-municipios`. */
+export interface ComparacaoMunicipalGastosResponseDto {
+  descricao: 'comparacao_municipal_gastos_educacao';
+  data: {
+    exercicio: number;
+    estagio: EstagioDespesaDto;
+    recorte_contabil: 'exceto_intraorcamentarias';
+    fonte: FonteComparacaoGastosDto;
+    universo_sie: string;
+    /** Um item por código recebido, na ordem `[a, b]`. */
+    municipios: MunicipioComContasComparadasDto[];
   };
 }
 
-export interface ParametrosExploradorGastos {
-  co_municipio: number;
-  co_municipio_comparado: number;
-  ano: number;
-  medida: MedidaExploradorDto;
-}
-
-/** Um exercício da série: mesma estrutura de célula da tabela. */
-export interface PontoSerieExploradorDto {
-  ano: number;
-  municipios: ValorMunicipioExploradorDto[];
-  media_regional: MediaReferenciaExploradorDto;
-  media_sie: MediaReferenciaExploradorDto;
-}
-
-/** `GET /gastos-educacao/municipios/{co_municipio}/comparativo/serie-temporal` (FE26). */
-export interface SerieExploradorGastosResponseDto {
-  descricao: 'serie_comparativo_gastos_educacao';
-  data: ContextoExploradorDto & {
-    filtros: { conta: string; medida: MedidaExploradorDto; ano_inicio: number; ano_fim: number };
-    classificacao: { conta: string; nome: string };
-    /** Todos os anos do intervalo, em ordem crescente, inclusive os sem valor. */
-    pontos: PontoSerieExploradorDto[];
-  };
-}
-
-export interface ParametrosSerieExploradorGastos {
-  co_municipio: number;
-  co_municipio_comparado: number;
-  conta: string;
-  medida: MedidaExploradorDto;
-  ano_inicio: number;
-  ano_fim: number;
+export interface ParametrosComparacaoMunicipiosDto {
+  co_municipio_a: number;
+  co_municipio_b: number;
+  exercicio: number;
+  estagio: EstagioDespesaDto;
 }

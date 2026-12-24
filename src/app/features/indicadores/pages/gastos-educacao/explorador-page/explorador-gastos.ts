@@ -22,12 +22,15 @@ import {
   rotuloEstagio,
 } from '../consulta-anual-page/consulta-anual-gastos';
 
+/** Subfunções declaradas por menos da metade dos 22 municípios (matriz da DAD16, 2022–2025). */
+const CONTAS_COBERTURA_PARCIAL: ReadonlySet<string> = new Set(['12.362', '12.364', '12.367']);
+
 export const TEXTOS_EXPLORADOR_GASTOS = {
   titulo: 'Gastos com Educação • Explorador de despesas',
   subtitulo:
     'Compare a despesa de dois municípios com a média da região imediata e a média do SIE, na função Educação e nas subfunções de ensino.',
   avisoFicticio:
-    'A consulta comparativa (BE22, #117) ainda não foi publicada: esta prévia usa dados simulados no formato proposto pelo front. Os valores municipais e as médias regionais reproduzem a auditoria da DAD15, mas a média do SIE é calculada no navegador e há casos fictícios (zero em Abaetetuba e lacuna em Castanhal em 2023, falha em Breves). Não use como dado oficial.',
+    'A consulta comparativa (BE22, #117) já está no labes-api, mas ainda não foi conferida no ambiente publicado: esta prévia usa dados simulados no formato da BE22. Os valores municipais reproduzem a matriz da DAD16 e as médias seguem as regras da BE22, calculadas no navegador. Há casos fictícios: zero em Abaetetuba e lacuna em Castanhal em 2023 e falha em Breves em 2022. Não use como dado oficial.',
   filtros: {
     grupoMunicipios: 'Municípios comparados',
     principal: 'Município principal',
@@ -76,11 +79,11 @@ export const TEXTOS_EXPLORADOR_GASTOS = {
     total_nao_positivo: 'Total da função 12 não positivo: sem participação',
   },
   coberturaParcial:
-    'Ensino Médio e Ensino Superior têm cobertura parcial na DCA: muitos municípios não declaram essas subfunções, então as médias reúnem poucos municípios.',
+    'Ensino Médio, Ensino Superior e Educação Especial têm cobertura parcial na DCA: menos da metade dos municípios declara essas subfunções, então as médias reúnem poucos municípios.',
   comoInterpretar:
     'Os valores são despesas liquidadas em reais nominais, sem correção pela inflação. A participação é a despesa da subfunção dividida pelo total oficial da função Educação (12) do mesmo município e exercício; a média de participação é a média das participações de cada município, não a razão entre somas. As barras comparam os quatro valores de cada linha entre si. "Sem informação" e "Sem referência" indicam ausência na fonte e não equivalem a zero; a contagem sob cada média mostra quantos municípios entraram no cálculo.',
   novidades:
-    'Por enquanto o explorador mostra despesas liquidadas, a função 12 e as subfunções 361, 362 e 364. Os estágios empenhado e pago, as subfunções 365, 366 e 367 e o valor por habitante entram quando as bases forem validadas (DAD16 e DAD17).',
+    'Por enquanto o explorador mostra só despesas liquidadas, na função 12 e nas seis subfunções de ensino. Os estágios empenhado e pago e o valor por habitante entram depois da homologação das bases (DAD16 e DAD17).',
 } as const;
 
 export interface OpcaoExplorador<T> {
@@ -125,6 +128,7 @@ export function descreverCoberturaReferencia(media: MediaExploradorModel): strin
     case 'sem_pares_territoriais':
       return 'Sem outros municípios do SIE na região';
     case 'sem_pares_com_dados_validos':
+    case 'sem_dados_validos':
       if (possiveis === 1) return 'O único município do grupo não tem dado';
       return possiveis
         ? `Nenhum dos ${possiveis} municípios com dado`
@@ -322,7 +326,10 @@ export function legendaTabelaExplorador(e: ExploradorGastosModel): string {
 /** Quem entra em cada média, com os nomes do grupo regional. */
 export function descreverGruposReferencia(e: ExploradorGastosModel): string[] {
   const pares = e.regiao.pares.map((p) => p.nome);
-  const regional = pares.length
+  // A BE22 só identifica os pares que entraram em alguma média; os demais contam no total.
+  const semDado = e.regiao.totalPares - pares.length;
+  if (semDado > 0) pares.push(`${semDado} sem dado no exercício`);
+  const regional = e.regiao.totalPares
     ? `${REFERENCIAS_EXPLORADOR.regional}: demais municípios do SIE na região imediata de ${e.regiao.nome} (${listarItens(pares)}), sem ${e.principal.nome}.`
     : `${e.principal.nome} não tem outros municípios do SIE na região imediata de ${e.regiao.nome}: não há média regional.`;
   const sie = `${REFERENCIAS_EXPLORADOR.sie}: os ${e.municipiosSie} municípios do SIE com informação no exercício, inclusive os dois selecionados.`;
@@ -341,12 +348,12 @@ export function montarAvisosExplorador(e: ExploradorGastosModel): string[] {
       avisos.push(`${e[lado].nome} não tem informação em ${e.ano} (${minusculaInicial(motivo)}).`);
     }
   }
-  if (e.regiao.pares.length === 0) {
+  if (e.regiao.totalPares === 0) {
     avisos.push(
       `${e.principal.nome} é o único município do SIE na região imediata de ${e.regiao.nome}: a média regional fica indisponível.`,
     );
   }
-  if (e.linhas.some((l) => l.conta === '12.362' || l.conta === '12.364')) {
+  if (e.linhas.some((l) => CONTAS_COBERTURA_PARCIAL.has(l.conta))) {
     avisos.push(TEXTOS_EXPLORADOR_GASTOS.coberturaParcial);
   }
   return avisos;

@@ -1,6 +1,6 @@
 /**
  * Explorador de despesas educacionais (H4 #110, FE25 #118 e FE26 #119): models usados pela tela.
- * Não dependem do formato da API (proposta da BE22 em `gastos-explorador.contrato.ts`).
+ * Não dependem do formato da API (BE22 em `gastos-explorador.contrato.ts`).
  */
 import { FonteGastosModel, MunicipioGastosModel } from './gastos-educacao.models';
 
@@ -52,7 +52,12 @@ export type EstadoReferenciaExplorador =
   | 'par_unico_baixa_cobertura'
   | 'sem_pares_territoriais'
   | 'sem_pares_com_dados_validos'
+  /** Média do SIE sem nenhum município com dado. */
+  | 'sem_dados_validos'
   | 'nao_aplicavel';
+
+/** A FE25 começa pelas despesas liquidadas; os outros estágios entram depois da validação. */
+export const ESTAGIO_EXPLORADOR = 'liquidada';
 
 export interface ValorExploradorModel {
   /** R$ nominais ou percentual de 0 a 100, conforme a medida; `null` é ausência. */
@@ -86,8 +91,10 @@ export interface LinhaExploradorModel extends CelulasExploradorModel {
 export interface RegiaoExploradorModel {
   codigo: string;
   nome: string;
-  /** Demais municípios do SIE na região do principal (o grupo da média regional). */
+  /** Demais municípios do SIE na região do principal que entraram na média regional. */
   pares: MunicipioGastosModel[];
+  /** Tamanho do grupo regional, inclusive os pares sem dado (denominador da BE22). */
+  totalPares: number;
 }
 
 interface ContextoExploradorModel {

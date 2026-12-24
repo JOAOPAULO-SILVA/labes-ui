@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mapExploradorGastos } from '../../../mappers/gastos-explorador.mapper';
 import { MUNICIPIOS_SIE } from '../../../mocks/distorcao-idade-serie.mock';
-import { gerarExploradorFicticio } from '../../../mocks/gastos-explorador.mock';
+import { gerarComparacaoMunicipiosFicticia } from '../../../mocks/gastos-explorador.mock';
 import { ExploradorGastosModel, MedidaExplorador } from '../../../models/gastos-explorador.models';
 import {
   classificacaoCasa,
@@ -35,12 +35,13 @@ const explorador = (
   medida: MedidaExplorador = 'valor',
 ): ExploradorGastosModel =>
   mapExploradorGastos(
-    gerarExploradorFicticio({
-      co_municipio: principal,
-      co_municipio_comparado: comparado,
-      ano,
-      medida,
+    gerarComparacaoMunicipiosFicticia({
+      co_municipio_a: principal,
+      co_municipio_b: comparado,
+      exercicio: ano,
+      estagio: 'liquidada',
     }),
+    { principal, comparado, medida },
     true,
     nome,
   );
@@ -95,10 +96,13 @@ describe('explorador-gastos (FE25)', () => {
       ['12.361', 1, false],
       ['12.362', 1, false],
       ['12.364', 1, false],
+      ['12.365', 1, false],
+      ['12.366', 1, false],
+      ['12.367', 1, false],
     ]);
     expect(linhas[0]).toMatchObject({ alternavel: true, expandida: true, codigo: 'Função 12' });
     expect(linhas[0].idsFilhas).toBe(
-      'explorador-linha-12-361 explorador-linha-12-362 explorador-linha-12-364',
+      'explorador-linha-12-361 explorador-linha-12-362 explorador-linha-12-364 explorador-linha-12-365 explorador-linha-12-366 explorador-linha-12-367',
     );
     expect(linhas[1].codigo).toBe('Subfunção 12.361');
   });
@@ -120,7 +124,10 @@ describe('explorador-gastos (FE25)', () => {
       ['12.362', false],
     ]);
     expect(medio[0].alternavel).toBe(false);
-    expect(montarLinhasExplorador(e, { busca: 'educação', recolhidas: new Set() })).toHaveLength(1);
+    // "Educação" casa com a função e com Infantil, Jovens e Adultos e Especial.
+    expect(
+      montarLinhasExplorador(e, { busca: 'educação', recolhidas: new Set() }).map((l) => l.conta),
+    ).toEqual(['12', '12.365', '12.366', '12.367']);
     expect(montarLinhasExplorador(e, { busca: 'xyz', recolhidas: new Set() })).toEqual([]);
   });
 
@@ -192,7 +199,7 @@ describe('explorador-gastos (FE25)', () => {
       'Exercício 2024 · Reais nominais (R$) · Mocajuba × Cametá',
     );
     expect(descreverFonteExplorador(e)).toBe(
-      'Fonte: DCA/Siconfi, Anexo I-E · Exercício 2024 · Despesas liquidadas · Valores em reais nominais (R$) · Carga de 15/12/2026',
+      'Fonte: DCA/Siconfi, Anexo I-E · Exercício 2024 · Despesas liquidadas · Valores em reais nominais (R$) · Carga de 21/12/2026',
     );
     expect(descreverGruposReferencia(e)).toEqual([
       'Média regional: demais municípios do SIE na região imediata de Cametá (Cametá, Limoeiro do Ajuru e Oeiras do Pará), sem Mocajuba.',

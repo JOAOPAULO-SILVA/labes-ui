@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GastosExploradorFacade } from '../../../facades/gastos-explorador.facade';
 import { mapExploradorGastos } from '../../../mappers/gastos-explorador.mapper';
 import { MUNICIPIOS_SIE } from '../../../mocks/distorcao-idade-serie.mock';
-import { gerarExploradorFicticio } from '../../../mocks/gastos-explorador.mock';
+import { gerarComparacaoMunicipiosFicticia } from '../../../mocks/gastos-explorador.mock';
 import {
   ConsultaExploradorModel,
   ExploradorGastosModel,
@@ -28,12 +28,13 @@ const nome = (codigo: number) =>
 /** A resposta que a facade daria, já mapeada. */
 const modelo = (c: ConsultaExploradorModel): ExploradorGastosModel =>
   mapExploradorGastos(
-    gerarExploradorFicticio({
-      co_municipio: c.principal,
-      co_municipio_comparado: c.comparado,
-      ano: c.ano,
-      medida: c.medida,
+    gerarComparacaoMunicipiosFicticia({
+      co_municipio_a: c.principal,
+      co_municipio_b: c.comparado,
+      exercicio: c.ano,
+      estagio: 'liquidada',
     }),
+    c,
     false,
     nome,
   );
@@ -151,7 +152,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     const cabecalhos = [...raiz().querySelectorAll('thead th')].map((th) => th.textContent?.trim());
     expect(cabecalhos[1]).toBe('Mocajuba');
     expect(cabecalhos[2]).toBe('Cametá');
-    expect(linhasVisiveis()).toHaveLength(4);
+    expect(linhasVisiveis()).toHaveLength(7);
     const fundamental = linhas()[1];
     expect(fundamental.querySelector('th')?.textContent).toContain('Ensino Fundamental');
     expect(fundamental.textContent).toContain('R$ 68.799.916,83');
@@ -188,7 +189,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     const botao = raiz().querySelector<HTMLButtonElement>('.explorador__alternar')!;
     expect(botao.getAttribute('aria-expanded')).toBe('true');
     expect(botao.getAttribute('aria-label')).toBe('Recolher as subfunções de Educação');
-    expect(botao.getAttribute('aria-controls')?.split(' ')).toHaveLength(3);
+    expect(botao.getAttribute('aria-controls')?.split(' ')).toHaveLength(6);
 
     botao.click();
     render();
@@ -199,7 +200,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
 
     botao.click();
     render();
-    expect(linhasVisiveis()).toHaveLength(4);
+    expect(linhasVisiveis()).toHaveLength(7);
   });
 
   it('a busca filtra por nome ou código e avisa quando nada casa', async () => {
@@ -245,7 +246,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     await abrir('/explorador');
     consultar(MOCAJUBA, CAMETA);
     responder();
-    expect(linhas()).toHaveLength(4);
+    expect(linhas()).toHaveLength(7);
 
     pagina.alterarAno(2023);
     pagina.aplicar();
@@ -268,7 +269,7 @@ describe('GastosExploradorPageComponent (FE25)', () => {
     render();
     expect(obterExplorador).toHaveBeenCalledTimes(3);
     responder();
-    expect(linhas()).toHaveLength(4);
+    expect(linhas()).toHaveLength(7);
   });
 
   it('descarta a resposta atrasada de uma consulta anterior', async () => {
@@ -322,6 +323,6 @@ describe('GastosExploradorPageComponent (FE25)', () => {
   it('avisa da prévia com dados simulados', async () => {
     ficticio = true;
     await abrir('/explorador');
-    expect(texto()).toContain('A consulta comparativa (BE22, #117) ainda não foi publicada');
+    expect(texto()).toContain('A consulta comparativa (BE22, #117) já está no labes-api');
   });
 });
