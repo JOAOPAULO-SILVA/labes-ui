@@ -4,10 +4,12 @@
 
 **Flags:**
 
-| Flag                             | Local (`environment.ts`)              | Vercel e produção                  |
-| -------------------------------- | ------------------------------------- | ---------------------------------- |
-| `acessibilidadeTemporalFicticia` | `false`: a aba da escola chama a BE23 | `true`: as duas abas são simuladas |
-| `conectividadeTemporalFicticia`  | `false`: as duas abas chamam a BE24   | `true`: as duas abas são simuladas |
+| Flag                             | Local (`environment.ts`)              | Vercel e produção                     |
+| -------------------------------- | ------------------------------------- | ------------------------------------- |
+| `acessibilidadeTemporalFicticia` | `false`: a aba da escola chama a BE23 | `false`: a aba da escola chama a BE23 |
+| `conectividadeTemporalFicticia`  | `false`: as duas abas chamam a BE24   | `false`: as duas abas chamam a BE24   |
+
+As flags ficam `false` também no Vercel e em produção, de propósito: enquanto o 500 das rotas de escola (seção 4) não for corrigido, as abas de escola mostram o estado de erro em vez de esconder o problema com dados simulados. Para voltar aos dados simulados, basta passar a flag para `true`. As prévias do Vercel não passam no CORS do back, então o erro nelas não indica problema na rota.
 
 A visão Município de acessibilidade continua simulada com qualquer valor da flag, porque a BE23 não tem essa rota. A tela avisa isso.
 
@@ -101,7 +103,7 @@ A comparação múltipla por índice (protótipo fora do menu) saiu de conectivi
 4. **Mínimo de anos diferente entre as rotas.** A BE23 e a rota de escola da BE24 pedem 3 anos; a visão Município da BE24 e a BE13 pedem 2. A mensagem do 422 diz "dois anos completos".
 5. **Erros de validação** voltam no formato `{"detail": ...}` do FastAPI, não em `{code, message}`. O front trata pelo status (422 → `validation_error`).
 
-## 5. Para ligar no Vercel e em produção
+## 5. Para conferir no Vercel e em produção
 
 1. Conferir no Render, com `curl`:
    - as três rotas, com dois exercícios;
@@ -110,5 +112,5 @@ A comparação múltipla por índice (protótipo fora do menu) saiu de conectivi
 
    Exemplo: `curl "https://labes-api-olw6.onrender.com/conectividade/analise-temporal/municipios/1502103?ano_inicio=2024&ano_fim=2025&indicadores=in_internet"`.
 
-2. Com o 500 corrigido, passar as duas flags para `false` em `environment.vercel.ts` e `environment.prod.ts`.
+2. Com o 500 corrigido, as abas de escola passam a mostrar os dados sem mudança no front.
 3. Quando as rotas entrarem no `openapi.json`, rodar `npm run generate:api` e trocar os tipos de `*.contrato.ts` pelos gerados.
