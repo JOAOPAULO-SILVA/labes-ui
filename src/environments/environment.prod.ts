@@ -10,9 +10,9 @@ export const environment = {
   /** Gastos com Educação, Análise por Escola (FE24): `false` consome a BE21 (#115), já publicada. */
   gastosEscolaFicticia: false,
   /**
-   * Gastos com Educação, Explorador (FE25/FE26): `true` usa dados simulados no formato da BE22
-   * (#117). A BE22 está na main do back, mas depende da visão da DAD16 no banco publicado e ainda
-   * não foi conferida no Render. Ver `docs/contratos/gastos-educacao-explorador-be22.md`.
+   * Gastos com Educação, Explorador (FE25/FE26): `false` consome a BE22 (#117), já na main do back.
+   * A rota depende da visão da DAD16 no banco publicado: sem ela responde 503 e a tela mostra o
+   * erro. `true` volta aos dados simulados. Ver `docs/contratos/gastos-educacao-explorador-be22.md`.
    */
-  gastosExploradorFicticio: true,
+  gastosExploradorFicticio: false,
 } as const;

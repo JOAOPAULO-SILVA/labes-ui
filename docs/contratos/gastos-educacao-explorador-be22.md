@@ -26,17 +26,15 @@ GET /gastos-educacao/comparacao-municipios?co_municipio_a=1504604&co_municipio_b
 
 ## Flag
 
-`gastosExploradorFicticio` continua `true` nos três environments por dois motivos:
+`gastosExploradorFicticio` está `false` nos três environments: a tela consome a BE22 de verdade, inclusive no Vercel, para que um problema na rota publicada apareça como erro na tela em vez de ficar escondido pelos dados simulados.
 
-- A rota depende da visão `silver.v_gasto_educacao_estagios`, da DAD16. O deploy da API não a cria.
-- Não foi possível conferir a rota no Render.
+Pontos de atenção:
 
-Sem a visão, a rota responde 503. Os dados simulados têm o formato da BE22 e reproduzem a matriz da DAD16 (`docs/gastos-educacao/matriz_cobertura_dad16.csv`).
+- A rota depende da visão `silver.v_gasto_educacao_estagios`, da DAD16. O deploy da API não a cria. Sem a visão, a rota responde 503 e a tela mostra o estado de erro.
+- A rota ainda não foi conferida no Render. Para conferir: `curl "https://labes-api-olw6.onrender.com/gastos-educacao/comparacao-municipios?co_municipio_a=1504604&co_municipio_b=1502103&exercicio=2024&estagio=liquidada"`. Mocajuba, 12.361, deve vir com R$ 68.799.916,83, 84,60% e média regional de R$ 145.951.631,99.
+- As prévias do Vercel não passam no CORS do back; o erro nelas não indica problema na rota.
 
-Para ligar a rota real:
-
-1. Conferir no Render: `curl "https://labes-api-olw6.onrender.com/gastos-educacao/comparacao-municipios?co_municipio_a=1504604&co_municipio_b=1502103&exercicio=2024&estagio=liquidada"`. Mocajuba, 12.361, deve vir com R$ 68.799.916,83, 84,60% e média regional de R$ 145.951.631,99.
-2. Passar a flag para `false`, primeiro em `environment.ts` e depois em `environment.vercel.ts` e `environment.prod.ts`.
+Para voltar aos dados simulados (formato da BE22, matriz da DAD16 em `docs/gastos-educacao/matriz_cobertura_dad16.csv`), basta passar a flag para `true`.
 
 ## Pontos em aberto com o back
 
