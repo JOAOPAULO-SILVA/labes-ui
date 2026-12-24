@@ -9,7 +9,6 @@ import { EscolaBuscaModel } from '../../../models/infraestrutura.models';
 import {
   AREA_ACESSIBILIDADE,
   AREA_ANALISE_TEMPORAL,
-  AREA_CONECTIVIDADE,
   ConfigAreaAnaliseTemporal,
 } from '../../../utils/area-analise-temporal';
 import { AnaliseTemporalPageComponent } from './analise-temporal-page.component';
@@ -21,6 +20,17 @@ const ESCOLA: EscolaBuscaModel = {
   codigoMunicipio: 1501402,
   dependencia: 'Municipal',
   localizacao: null,
+};
+
+/** O seletor fica desligado na BE23; esta configuração testa a tela para quando a API o aceitar. */
+const COM_SELETOR: ConfigAreaAnaliseTemporal = {
+  ...AREA_ACESSIBILIDADE,
+  seletorEscola: {
+    grupo: 'Seletor de indicadores',
+    rotulo: 'Indicadores de acessibilidade',
+    dica: 'Todos marcados por padrão.',
+    erro: 'Selecione no mínimo 1 indicador.',
+  },
 };
 
 interface PaginaEscola {
@@ -77,18 +87,17 @@ describe('AnaliseTemporalPageComponent (acessibilidade)', () => {
 
   it('usa título, abas, regra e aviso de dados fictícios da área', () => {
     expect(texto()).toContain('Acessibilidade • Análise Temporal');
-    expect(texto()).toContain(AREA_ACESSIBILIDADE.avisoFicticio!);
+    expect(texto()).toContain(AREA_ACESSIBILIDADE.avisoFicticio.escola!);
     expect(texto()).toContain(
       'O índice representa disponibilidade de acessibilidade, não qualidade escolar.',
     );
-    // Só o aviso de prévia cita a infraestrutura, como referência da metodologia.
-    const semAviso = texto().replace(AREA_ACESSIBILIDADE.avisoFicticio!, '');
-    expect(semAviso.toLowerCase()).not.toContain('infraestrutura');
+    expect(texto()).toContain('Selecionar no mínimo 3 anos');
+    expect(texto().toLowerCase()).not.toContain('infraestrutura');
     const abas = [...el().querySelectorAll('.abas__aba')].map((a) => a.textContent?.trim());
     expect(abas).toEqual(['Análise por Escola', 'Análise por Município', 'Panorama do Pará']);
   });
 
-  it('compõe o índice com os 10 indicadores de acessibilidade', () => {
+  it('compõe o índice com as 15 métricas da BE23, sem seletor de indicadores', () => {
     (fixture.componentInstance as unknown as { onEscolaChange(co: number): void }).onEscolaChange(
       ESCOLA.co_entidade,
     );
@@ -101,15 +110,18 @@ describe('AnaliseTemporalPageComponent (acessibilidade)', () => {
       ano_fim: 2025,
     });
     expect(el().querySelector('plotly-plot')).not.toBeNull();
-    expect(el().querySelectorAll('.composicao__item')).toHaveLength(10);
-    expect(texto()).toContain(AREA_ACESSIBILIDADE.labels['in_acessibilidade_rampas']);
-    expect(texto()).toContain('(10 no total)');
+    expect(el().querySelectorAll('.composicao__item')).toHaveLength(15);
+    expect(texto()).toContain(AREA_ACESSIBILIDADE.labels['qt_salas_utilizadas_acessiveis']);
+    expect(texto()).toContain('(15 no total)');
+    expect(texto()).not.toContain('Seletor de indicadores');
   });
 
-  it('o seletor de indicadores (FE27) restringe o índice, a composição e o resumo', () => {
+  it('com seletor de indicadores, restringe o índice, a composição e o resumo', () => {
+    TestBed.resetTestingModule();
+    configurar(COM_SELETOR);
     expect(texto()).toContain('Seletor de indicadores');
     expect(texto()).toContain('Indicadores de acessibilidade');
-    expect(texto()).toContain('10 de 10 selecionados');
+    expect(texto()).toContain('15 de 15 selecionados');
     pagina().onEscolaChange(ESCOLA.co_entidade);
     render();
 
@@ -123,8 +135,8 @@ describe('AnaliseTemporalPageComponent (acessibilidade)', () => {
     });
     expect(el().querySelectorAll('.composicao__item')).toHaveLength(2);
     expect(texto()).toContain('(2 no total)');
-    expect(texto()).toContain('2 de 10 selecionados');
-    expect(pagina().resumoFiltros()).toContain('· 2 de 10 indicadores');
+    expect(texto()).toContain('2 de 15 selecionados');
+    expect(pagina().resumoFiltros()).toContain('· 2 de 15 indicadores');
 
     // Marcar todos de novo volta ao padrão da área, sem `indicadores` na consulta.
     pagina().onIndicadoresChange([...AREA_ACESSIBILIDADE.indicadores]);
@@ -153,6 +165,8 @@ describe('AnaliseTemporalPageComponent (acessibilidade)', () => {
   });
 
   it('sem nenhum indicador marcado, avisa e não consulta', () => {
+    TestBed.resetTestingModule();
+    configurar(COM_SELETOR);
     pagina().onEscolaChange(ESCOLA.co_entidade);
     render();
     const chamadas = obter.mock.calls.length;
@@ -161,32 +175,6 @@ describe('AnaliseTemporalPageComponent (acessibilidade)', () => {
     expect(obter).toHaveBeenCalledTimes(chamadas);
     expect(texto()).toContain('Selecione no mínimo 1 indicador.');
     // A comparação anterior continua na tela.
-    expect(el().querySelectorAll('.composicao__item')).toHaveLength(10);
-  });
-});
-
-describe('AnaliseTemporalPageComponent (conectividade)', () => {
-  it('o seletor traz os 13 indicadores de conectividade', () => {
-    TestBed.configureTestingModule({
-      imports: [AnaliseTemporalPageComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AREA_ANALISE_TEMPORAL, useValue: AREA_CONECTIVIDADE },
-        {
-          provide: FONTE_ANALISE_TEMPORAL,
-          useValue: {
-            listarEscolasParaBusca: () => of([ESCOLA]),
-            listarFiltros: () => of({ metricas: [], anos: [2022, 2023, 2024, 2025] }),
-            obterComparacaoEscolaMunicipio: vi.fn(),
-            obterVisaoTemporalMunicipio: vi.fn(),
-          },
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(AnaliseTemporalPageComponent);
-    fixture.detectChanges();
-    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('Indicadores de conectividade');
-    expect(texto).toContain('13 de 13 selecionados');
+    expect(el().querySelectorAll('.composicao__item')).toHaveLength(15);
   });
 });

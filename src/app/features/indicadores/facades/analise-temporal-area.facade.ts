@@ -5,17 +5,13 @@ import { catchError, delay, map, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 import { ApiConfiguration } from '../../../core/api/api-configuration';
-import { ComparacaoInfraestruturaResponse } from '../../../core/api/models/comparacao-infraestrutura-response';
-import { VisaoTemporalMunicipioInfraestruturaResponse } from '../../../core/api/models/visao-temporal-municipio-infraestrutura-response';
-import {
-  mapComparacaoEscolaMunicipioErro,
-  mapComparacaoEscolaMunicipioResponseToModel,
-  mapVisaoTemporalMunicipioResponseToModel,
-} from '../mappers/infraestrutura.mapper';
+import { mapComparacaoAcessibilidadeResponse } from '../mappers/acessibilidade-temporal.mapper';
+import { mapComparacaoEscolaMunicipioErro } from '../mappers/infraestrutura.mapper';
 import {
   gerarComparacaoAreaFicticia,
   gerarVisaoMunicipioAreaFicticia,
 } from '../mocks/analise-temporal-area.mock';
+import { ComparacaoAcessibilidadeResponseDto } from '../models/acessibilidade-temporal.contrato';
 import {
   ComparacaoEscolaMunicipioModel,
   DadosFiltrosModel,
@@ -34,8 +30,8 @@ import { LATENCIA_DADOS_FICTICIOS_MS } from './distorcao-idade-serie.facade';
 import { InfraestruturaFacade } from './infraestrutura.facade';
 
 /**
- * Recorte da comparação da escola. `indicadores` só vale para acessibilidade e conectividade
- * (proposta da BE23/BE24); ausente, o índice usa todos os indicadores da área, como na BE13.
+ * Recorte da comparação da escola. `indicadores` só vale quando a área tem seletor
+ * (`seletorEscola`); ausente, o índice usa todos os indicadores da área, como na BE13 e na BE23.
  */
 export interface RecorteComparacaoAreaModel extends RecorteTemporalModel {
   indicadores?: string[];
@@ -66,29 +62,26 @@ export interface FonteFiltrosArea {
   listarFiltros(): Observable<DadosFiltrosModel>;
 }
 
-/** Áreas cuja análise temporal depende de uma API própria: BE23 e BE24. */
+/** Áreas cuja análise temporal depende de uma API própria: a BE23. */
 export type AreaComApiPropria = Exclude<AreaAnaliseTemporal, 'infraestrutura'>;
 
 /**
- * `true` enquanto a BE23 (acessibilidade) ou a BE24 (conectividade) não estiver no Render: a
- * área usa os dados simulados e mostra o aviso de prévia. Com `false`, consome as rotas
- * propostas em `docs/contratos/acessibilidade-conectividade-be23-be24.md`.
+ * `true` enquanto a BE23 não for conferida no Render: a área usa os dados simulados e mostra o
+ * aviso de prévia. Com `false`, a aba da escola consome a BE23 (ver
+ * `docs/contratos/acessibilidade-conectividade-be23-be24.md`).
  */
 export const ANALISE_TEMPORAL_AREA_FICTICIA = new InjectionToken<
   Readonly<Record<AreaComApiPropria, boolean>>
 >('ANALISE_TEMPORAL_AREA_FICTICIA', {
   providedIn: 'root',
-  factory: () => ({
-    acessibilidade: environment.acessibilidadeTemporalFicticia,
-    conectividade: environment.conectividadeTemporalFicticia,
-  }),
+  factory: () => ({ acessibilidade: environment.acessibilidadeTemporalFicticia }),
 });
 
 /**
- * Acessibilidade e conectividade enquanto a API não tem as rotas de comparação e de visão
- * Município: escolas do catálogo local, anos e municípios do `/filtros` da área e séries
- * fictícias (`mocks/analise-temporal-area.mock.ts`). Os erros seguem o formato da
- * infraestrutura (`ErroComparacaoMunicipioModel`).
+ * Acessibilidade com dados simulados: escolas do catálogo local, anos e municípios do
+ * `/filtros` da área e séries fictícias (`mocks/analise-temporal-area.mock.ts`). Serve às duas
+ * abas com a flag ligada e, com ela desligada, à visão Município, que a BE23 não tem. Os erros
+ * seguem o formato da infraestrutura (`ErroComparacaoMunicipioModel`).
  */
 export class AnaliseTemporalFicticiaFacade implements FonteAnaliseTemporal {
   constructor(
@@ -168,59 +161,45 @@ export class AnaliseTemporalFicticiaFacade implements FonteAnaliseTemporal {
 const naoEncontrado = (message: string): HttpErrorResponse =>
   new HttpErrorResponse({ status: 404, error: { code: 'not_found', message } });
 
-type ParametrosConsulta = Record<string, string | number | readonly string[]>;
-
-/** Rede, anos e indicadores como na BE13/BE15: listas viram parâmetros repetidos. */
-function parametrosDoRecorte(
-  recorte: RecorteComparacaoAreaModel | RecorteMunicipioModel | undefined,
-): ParametrosConsulta {
-  if (!recorte) return {};
-  return {
-    ...(recorte.rede_ensino.length ? { rede_ensino: recorte.rede_ensino } : {}),
-    ano_inicio: recorte.ano_inicio,
-    ano_fim: recorte.ano_fim,
-    ...(recorte.indicadores?.length ? { indicadores: recorte.indicadores } : {}),
-  };
-}
-
 /**
- * Rotas propostas para a BE23 e a BE24: as da infraestrutura (BE13/BE15) com o prefixo da área
- * e `indicadores` também na comparação da escola. As respostas têm o formato da BE13/BE15; os
- * tipos gerados fixam as chaves da infraestrutura, mas os mappers percorrem as chaves que a
- * resposta trouxer. Sem as rotas no OpenAPI, a chamada usa o HttpClient direto.
+ * BE23 (#120): a comparação da escola vem da API; a visão Município continua simulada, porque a
+ * BE23 não publicou essa rota. A BE23 não recebe `indicadores` (o índice usa sempre as 15
+ * métricas) nem `pibid`; a rede vai repetida, como na BE13. Sem a rota no OpenAPI do front, a
+ * chamada usa o HttpClient direto.
  */
-export class AnaliseTemporalAreaApiFacade implements FonteAnaliseTemporal {
+export class AnaliseTemporalAcessibilidadeApiFacade implements FonteAnaliseTemporal {
   constructor(
-    private readonly config: ConfigAreaAnaliseTemporal,
-    private readonly filtros: FonteFiltrosArea,
-    private readonly catalogo: InfraestruturaFacade,
+    private readonly simulada: AnaliseTemporalFicticiaFacade,
     private readonly http: HttpClient,
     private readonly rootUrl: string,
   ) {}
 
-  private get base(): string {
-    return `${this.rootUrl}/${this.config.area}/analise-temporal`;
-  }
-
   listarEscolasParaBusca(): Observable<EscolaBuscaModel[]> {
-    return this.catalogo.listarEscolasParaBusca();
+    return this.simulada.listarEscolasParaBusca();
   }
 
   listarFiltros(): Observable<DadosFiltrosModel> {
-    return this.filtros.listarFiltros();
+    return this.simulada.listarFiltros();
   }
 
   obterComparacaoEscolaMunicipio(
     coEntidade: number,
     recorte?: RecorteComparacaoAreaModel,
   ): Observable<ComparacaoEscolaMunicipioModel> {
+    const params: Record<string, string | number | readonly string[]> = recorte
+      ? {
+          ...(recorte.rede_ensino.length ? { rede_ensino: recorte.rede_ensino } : {}),
+          ano_inicio: recorte.ano_inicio,
+          ano_fim: recorte.ano_fim,
+        }
+      : {};
     return this.http
-      .get<ComparacaoInfraestruturaResponse>(
-        `${this.base}/escolas/${coEntidade}/comparacao-municipio`,
-        { params: parametrosDoRecorte(recorte) },
+      .get<ComparacaoAcessibilidadeResponseDto>(
+        `${this.rootUrl}/acessibilidade/analise-temporal/escolas/${coEntidade}/comparacao-municipio`,
+        { params },
       )
       .pipe(
-        map(mapComparacaoEscolaMunicipioResponseToModel),
+        map(mapComparacaoAcessibilidadeResponse),
         catchError((erro: unknown) => throwError(() => mapComparacaoEscolaMunicipioErro(erro))),
       );
   }
@@ -229,25 +208,15 @@ export class AnaliseTemporalAreaApiFacade implements FonteAnaliseTemporal {
     coMunicipio: number,
     recorte: RecorteMunicipioModel,
   ): Observable<VisaoTemporalMunicipioModel> {
-    return this.http
-      .get<VisaoTemporalMunicipioInfraestruturaResponse>(`${this.base}/municipios/${coMunicipio}`, {
-        params: parametrosDoRecorte(recorte),
-      })
-      .pipe(
-        map(mapVisaoTemporalMunicipioResponseToModel),
-        catchError((erro: unknown) =>
-          throwError(() => mapComparacaoEscolaMunicipioErro(erro, 'municipio')),
-        ),
-      );
+    return this.simulada.obterVisaoTemporalMunicipio(coMunicipio, recorte);
   }
 }
 
 /**
- * Providers da rota de acessibilidade ou conectividade: a configuração da área e a fonte dos
- * dados. Com a flag da área ligada (`ANALISE_TEMPORAL_AREA_FICTICIA`), a fonte simula as rotas
- * de comparação e de visão Município e a tela avisa da prévia; desligada, consome a BE23/BE24.
- * `filtros` é a facade da área (`AcessibilidadeFacade` ou `ConectividadeFacade`), que lê os
- * anos e municípios da API.
+ * Providers da rota de acessibilidade: a configuração da área e a fonte dos dados. Com a flag
+ * ligada (`ANALISE_TEMPORAL_AREA_FICTICIA`), as duas abas são simuladas e avisam da prévia;
+ * desligada, a aba da escola consome a BE23 e só a aba Município continua simulada (e avisando).
+ * `filtros` é a facade da área (`AcessibilidadeFacade`), que lê os anos e municípios da API.
  */
 export function provideAnaliseTemporalDaArea(
   config: ConfigAreaAnaliseTemporal & { area: AreaComApiPropria },
@@ -257,25 +226,28 @@ export function provideAnaliseTemporalDaArea(
   return [
     {
       provide: AREA_ANALISE_TEMPORAL,
-      useFactory: () => (ficticia() ? config : { ...config, avisoFicticio: null }),
+      useFactory: (): ConfigAreaAnaliseTemporal =>
+        ficticia()
+          ? config
+          : { ...config, avisoFicticio: { ...config.avisoFicticio, escola: null } },
     },
     {
       provide: FONTE_ANALISE_TEMPORAL,
-      useFactory: () =>
-        ficticia()
-          ? new AnaliseTemporalFicticiaFacade(
-              config,
-              inject(filtros),
-              inject(InfraestruturaFacade),
-              inject(LATENCIA_DADOS_FICTICIOS_MS),
-            )
-          : new AnaliseTemporalAreaApiFacade(
-              config,
-              inject(filtros),
-              inject(InfraestruturaFacade),
+      useFactory: () => {
+        const simulada = new AnaliseTemporalFicticiaFacade(
+          config,
+          inject(filtros),
+          inject(InfraestruturaFacade),
+          inject(LATENCIA_DADOS_FICTICIOS_MS),
+        );
+        return ficticia()
+          ? simulada
+          : new AnaliseTemporalAcessibilidadeApiFacade(
+              simulada,
               inject(HttpClient),
               inject(ApiConfiguration).rootUrl,
-            ),
+            );
+      },
     },
   ];
 }

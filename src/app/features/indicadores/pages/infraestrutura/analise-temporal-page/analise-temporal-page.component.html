@@ -2,7 +2,7 @@
   <app-abas-analise-temporal [abas]="area.abas" />
   <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
 
-  @if (area.avisoFicticio; as aviso) {
+  @if (area.avisoFicticio.escola; as aviso) {
     <app-aviso-dados-ficticios [texto]="aviso" />
   }
 
@@ -75,10 +75,10 @@
       <span class="filtro-grupo__titulo">Controle de tempo</span>
       <app-range-slider
         label="Intervalo de anos"
-        hint="Selecionar no mínimo 2 anos"
+        [hint]="dicaAnos"
         [min]="limitesAnos()[0]"
         [max]="limitesAnos()[1]"
-        [minimoInclusivo]="2"
+        [minimoInclusivo]="area.minimoAnosEscola"
         [disabled]="catalogo() !== 'pronto'"
         [ngModel]="rascunho().anos ?? limitesAnos()"
         (ngModelChange)="onAnosChange($event)"

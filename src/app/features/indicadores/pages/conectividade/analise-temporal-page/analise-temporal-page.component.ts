@@ -4,7 +4,7 @@ import { ConectividadeFacade } from '../../../facades/conectividade.facade';
 import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
 import { PaginaCabecalhoComponent } from '../../../components/pagina-cabecalho/pagina-cabecalho.component';
 import { AnaliseTemporalPanoramaComponent } from '../../../components/analise-temporal-panorama/analise-temporal-panorama.component';
-import { AREA_CONECTIVIDADE } from '../../../utils/area-analise-temporal';
+import { ABAS_CONECTIVIDADE } from '../analise-temporal-conectividade';
 
 /** Aba "Panorama do Pará": evolução das métricas no estado e por rede (dados da API). */
 @Component({
@@ -20,6 +20,6 @@ import { AREA_CONECTIVIDADE } from '../../../utils/area-analise-temporal';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnaliseTemporalPageComponent {
-  protected readonly abas = AREA_CONECTIVIDADE.abas;
+  protected readonly abas = ABAS_CONECTIVIDADE;
   protected readonly facade = inject(ConectividadeFacade);
 }

@@ -1,0 +1,184 @@
+<div class="analise-temporal-page">
+  <app-abas-analise-temporal [abas]="abas" />
+  <app-pagina-cabecalho [titulo]="t.titulo" [subtitulo]="t.subtitulo" />
+
+  @if (avisoFicticio; as aviso) {
+    <app-aviso-dados-ficticios [texto]="aviso" />
+  }
+
+  <app-filtros-analise
+    [campos]="campos"
+    [acoes]="acoes"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicar()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #campos>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Filtro do município</span>
+      <app-select
+        [id]="'conectividade-municipio-select'"
+        label="Município"
+        placeholder="Selecione um município"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesMunicipio()"
+        [searchable]="true"
+        [showClear]="true"
+        [loading]="catalogo() === 'carregando'"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().municipio"
+        (ngModelChange)="alterar({ municipio: $event })"
+      />
+      <app-select
+        [id]="'conectividade-municipio-rede-select'"
+        label="Dependência administrativa"
+        placeholder="Todas"
+        [options]="opcoesRede"
+        [showClear]="true"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().rede"
+        (ngModelChange)="alterar({ rede: $event })"
+      />
+      <app-select
+        [id]="'conectividade-municipio-pibid-select'"
+        [label]="textos.filtros.pibid"
+        placeholder="Com e sem PIBID"
+        [options]="opcoesPibid"
+        [hint]="textos.filtros.pibidDica"
+        [showClear]="true"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().pibid"
+        (ngModelChange)="alterar({ pibid: $event })"
+      />
+    </div>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Controle de tempo</span>
+      <app-range-slider
+        label="Intervalo de anos"
+        [hint]="'Selecionar no mínimo ' + minimoAnos + ' anos'"
+        [min]="limitesAnos()[0]"
+        [max]="limitesAnos()[1]"
+        [minimoInclusivo]="minimoAnos"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().anos ?? limitesAnos()"
+        (ngModelChange)="onAnosChange($event)"
+      />
+    </div>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Seletor de métricas</span>
+      <app-multi-select
+        [label]="textos.filtros.metricas"
+        [options]="opcoesMetricas"
+        [resumo]="resumoMetricas()"
+        [hint]="textos.filtros.metricasDica"
+        [error]="erroMetricas()"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().metricas"
+        (ngModelChange)="alterar({ metricas: $event ?? [] })"
+      />
+    </div>
+  </ng-template>
+
+  <ng-template #acoes>
+    <app-button label="Limpar" variant="secondary" (clicked)="limpar()" />
+    <app-button label="Aplicar" [disabled]="aplicarDesabilitado()" (clicked)="aplicar()" />
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite">
+    <app-comparacao-resumo
+      [itensProntos]="resumoItens()"
+      [avisoPronto]="avisoResumo()"
+      [carregando]="carregando()"
+    />
+
+    <div class="metrica-grafico">
+      <app-select
+        [id]="'conectividade-municipio-metrica-grafico'"
+        [label]="textos.filtros.metricaGrafico"
+        [options]="opcoesMetricaGrafico()"
+        [searchable]="true"
+        [disabled]="estado().tipo !== 'sucesso'"
+        [ngModel]="metricaGrafico()"
+        (ngModelChange)="metricaEscolhida.set($event)"
+      />
+      <p class="dica-grafico">{{ dicaGrafico() }}</p>
+    </div>
+
+    <app-comparacao-grafico
+      [titulo]="tituloGrafico()"
+      [figuraPronta]="figura()"
+      [legenda]="legenda"
+      [carregando]="carregando()"
+      descricaoCarregando="Carregando dados do município selecionado."
+      [mensagem]="mensagemGrafico()"
+      [erro]="erroGrafico()"
+      [acaoLabel]="acaoGrafico()"
+      (acao)="tentarNovamente()"
+    />
+
+    <app-cobertura-anos
+      [cartoes]="cartoesAno()"
+      [comoInterpretar]="comoInterpretar()"
+      [carregando]="carregando()"
+    />
+
+    @if (tabela(); as tab) {
+      <section class="tabela-taxas" aria-labelledby="tabela-conectividade-municipio-titulo">
+        <div class="tabela-conectividade__cabecalho">
+          <h2 id="tabela-conectividade-municipio-titulo">{{ tab.titulo }}</h2>
+          <app-select
+            [id]="'conectividade-municipio-ano-tabela'"
+            [label]="textos.filtros.anoTabela"
+            size="sm"
+            [options]="opcoesAnoTabela()"
+            [ngModel]="tab.ano"
+            (ngModelChange)="anoEscolhido.set($event)"
+          />
+        </div>
+        <div class="tabela-taxas__rolagem">
+          <table>
+            <caption>
+              Resultado de cada métrica na sua unidade e cobertura da informação (escolas com
+              resposta válida entre as elegíveis).
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Métrica</th>
+                <th scope="col">Resultado</th>
+                <th scope="col">Cobertura</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of tab.linhas; track linha.chave) {
+                <tr>
+                  <th scope="row">{{ linha.metrica }}</th>
+                  <td [class.tabela-taxas__sem-dados]="linha.semDados">
+                    {{ linha.resultado }}
+                    @if (linha.detalhe; as detalhe) {
+                      <small class="tabela-conectividade__detalhe">{{ detalhe }}</small>
+                    }
+                  </td>
+                  <td>{{ linha.cobertura }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="regras" aria-labelledby="regras-conectividade-municipio-titulo">
+      <h2 id="regras-conectividade-municipio-titulo">Regras metodológicas</h2>
+      <ol>
+        @for (regra of t.regras; track regra) {
+          <li>{{ regra }}</li>
+        }
+      </ol>
+    </section>
+  </div>
+</div>

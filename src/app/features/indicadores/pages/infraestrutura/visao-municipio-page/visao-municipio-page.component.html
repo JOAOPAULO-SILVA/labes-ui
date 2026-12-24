@@ -2,7 +2,7 @@
   <app-abas-analise-temporal [abas]="area.abas" />
   <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
 
-  @if (area.avisoFicticio; as aviso) {
+  @if (area.avisoFicticio.municipio; as aviso) {
     <app-aviso-dados-ficticios [texto]="aviso" />
   }
 

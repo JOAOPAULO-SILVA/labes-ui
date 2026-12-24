@@ -1,0 +1,462 @@
+{
+  "descricao": "comparacao_acessibilidade_escola_municipio",
+  "data": {
+    "escola": { "co_entidade": 15068293, "no_entidade": "E M E F CORONEL RAIMUNDO LEAO" },
+    "filtros": { "rede_ensino": ["Municipal"], "ano_inicio": 2023, "ano_fim": 2025 },
+    "metodologia": {
+      "versao": "acessibilidade-escola-municipio-v1-provisoria",
+      "homologada": false,
+      "anos": [2023, 2024, 2025],
+      "indicadores": [
+        "in_acessibilidade_rampas",
+        "in_acessibilidade_corrimao",
+        "in_acessibilidade_elevador",
+        "in_acessibilidade_pisos_tateis",
+        "in_acessibilidade_vao_livre",
+        "qt_salas_utilizadas_acessiveis",
+        "in_acessibilidade_inexistente",
+        "in_acessibilidade_sinal_tatil",
+        "in_acessibilidade_sinal_sonoro",
+        "in_acessibilidade_sinal_visual",
+        "tp_aee",
+        "in_sala_atendimento_especial",
+        "in_reserva_pcd",
+        "qt_prof_psicologo",
+        "qt_prof_assist_social"
+      ],
+      "total_indicadores": 15,
+      "fonte_vinculo_historico": "silver.infraestrutura_comum",
+      "regra_indicadores_quantitativos": "presenca_quando_maior_que_zero",
+      "avisos": [
+        "Metodologia provisória, ainda pendente de homologação por Dados.",
+        "A referência municipal usa o vínculo histórico escola/ano da silver.infraestrutura_comum.",
+        "Os indicadores quantitativos e de tipo são convertidos em presença (> 0); NULL permanece sem informação."
+      ]
+    },
+    "serie": [
+      {
+        "ano": 2023,
+        "situacao": "disponivel",
+        "municipio_referencia": { "co_municipio": 1502103, "no_municipio": "Cametá" },
+        "registro_historico_disponivel": true,
+        "municipio_historico_disponivel": true,
+        "indice_escola_percentual": 28.57,
+        "quantidade_indicadores_presentes": 4,
+        "quantidade_indicadores_validos": 14,
+        "total_indicadores": 15,
+        "cobertura_indicadores_percentual": 93.33,
+        "media_municipal_percentual": 11.99,
+        "diferenca_pontos_percentuais": 16.58,
+        "quantidade_pares_validos": 197,
+        "denominador_pares": 198,
+        "cobertura_pares_percentual": 99.49,
+        "composicao_escola": {
+          "in_acessibilidade_rampas": 1,
+          "in_acessibilidade_corrimao": 0,
+          "in_acessibilidade_elevador": 0,
+          "in_acessibilidade_pisos_tateis": 0,
+          "in_acessibilidade_vao_livre": 0,
+          "qt_salas_utilizadas_acessiveis": 1,
+          "in_acessibilidade_inexistente": 0,
+          "in_acessibilidade_sinal_tatil": 0,
+          "in_acessibilidade_sinal_sonoro": 0,
+          "in_acessibilidade_sinal_visual": 0,
+          "tp_aee": 1,
+          "in_sala_atendimento_especial": 1,
+          "in_reserva_pcd": null,
+          "qt_prof_psicologo": 0,
+          "qt_prof_assist_social": 0
+        },
+        "composicao_municipal": {
+          "in_acessibilidade_rampas": {
+            "quantidade_presentes": 56,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 28.43,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_corrimao": {
+            "quantidade_presentes": 31,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 15.74,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_elevador": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_pisos_tateis": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 1.02,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_vao_livre": {
+            "quantidade_presentes": 31,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 15.74,
+            "cobertura_percentual": 99.49
+          },
+          "qt_salas_utilizadas_acessiveis": {
+            "quantidade_presentes": 18,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 9.14,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_inexistente": {
+            "quantidade_presentes": 114,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 57.87,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_sinal_tatil": {
+            "quantidade_presentes": 1,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 0.51,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_sinal_sonoro": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 1.02,
+            "cobertura_percentual": 99.49
+          },
+          "in_acessibilidade_sinal_visual": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 1.02,
+            "cobertura_percentual": 99.49
+          },
+          "tp_aee": {
+            "quantidade_presentes": 40,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 20.3,
+            "cobertura_percentual": 99.49
+          },
+          "in_sala_atendimento_especial": {
+            "quantidade_presentes": 32,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 16.24,
+            "cobertura_percentual": 99.49
+          },
+          "in_reserva_pcd": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 1,
+            "quantidade_sem_dados": 197,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 0.51
+          },
+          "qt_prof_psicologo": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 99.49
+          },
+          "qt_prof_assist_social": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 1,
+            "percentual_presentes": 1.02,
+            "cobertura_percentual": 99.49
+          }
+        }
+      },
+      {
+        "ano": 2024,
+        "situacao": "disponivel",
+        "municipio_referencia": { "co_municipio": 1502103, "no_municipio": "Cametá" },
+        "registro_historico_disponivel": true,
+        "municipio_historico_disponivel": true,
+        "indice_escola_percentual": 35.71,
+        "quantidade_indicadores_presentes": 5,
+        "quantidade_indicadores_validos": 14,
+        "total_indicadores": 15,
+        "cobertura_indicadores_percentual": 93.33,
+        "media_municipal_percentual": 11.18,
+        "diferenca_pontos_percentuais": 24.53,
+        "quantidade_pares_validos": 197,
+        "denominador_pares": 202,
+        "cobertura_pares_percentual": 97.52,
+        "composicao_escola": {
+          "in_acessibilidade_rampas": 1,
+          "in_acessibilidade_corrimao": 0,
+          "in_acessibilidade_elevador": 0,
+          "in_acessibilidade_pisos_tateis": 0,
+          "in_acessibilidade_vao_livre": 1,
+          "qt_salas_utilizadas_acessiveis": 1,
+          "in_acessibilidade_inexistente": 0,
+          "in_acessibilidade_sinal_tatil": 0,
+          "in_acessibilidade_sinal_sonoro": 0,
+          "in_acessibilidade_sinal_visual": 0,
+          "tp_aee": 1,
+          "in_sala_atendimento_especial": 1,
+          "in_reserva_pcd": null,
+          "qt_prof_psicologo": 0,
+          "qt_prof_assist_social": 0
+        },
+        "composicao_municipal": {
+          "in_acessibilidade_rampas": {
+            "quantidade_presentes": 40,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 20.3,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_corrimao": {
+            "quantidade_presentes": 11,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 5.58,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_elevador": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_pisos_tateis": {
+            "quantidade_presentes": 1,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.51,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_vao_livre": {
+            "quantidade_presentes": 17,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 8.63,
+            "cobertura_percentual": 97.52
+          },
+          "qt_salas_utilizadas_acessiveis": {
+            "quantidade_presentes": 10,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 5.08,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_inexistente": {
+            "quantidade_presentes": 148,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 75.13,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_sinal_tatil": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_sinal_sonoro": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 1.02,
+            "cobertura_percentual": 97.52
+          },
+          "in_acessibilidade_sinal_visual": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 1.02,
+            "cobertura_percentual": 97.52
+          },
+          "tp_aee": {
+            "quantidade_presentes": 44,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 22.34,
+            "cobertura_percentual": 97.52
+          },
+          "in_sala_atendimento_especial": {
+            "quantidade_presentes": 34,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 17.26,
+            "cobertura_percentual": 97.52
+          },
+          "in_reserva_pcd": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 3,
+            "quantidade_sem_dados": 199,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 1.49
+          },
+          "qt_prof_psicologo": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.52
+          },
+          "qt_prof_assist_social": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 197,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.52
+          }
+        }
+      },
+      {
+        "ano": 2025,
+        "situacao": "disponivel",
+        "municipio_referencia": { "co_municipio": 1502103, "no_municipio": "Cametá" },
+        "registro_historico_disponivel": true,
+        "municipio_historico_disponivel": true,
+        "indice_escola_percentual": 28.57,
+        "quantidade_indicadores_presentes": 4,
+        "quantidade_indicadores_validos": 14,
+        "total_indicadores": 15,
+        "cobertura_indicadores_percentual": 93.33,
+        "media_municipal_percentual": 11.44,
+        "diferenca_pontos_percentuais": 17.14,
+        "quantidade_pares_validos": 198,
+        "denominador_pares": 203,
+        "cobertura_pares_percentual": 97.54,
+        "composicao_escola": {
+          "in_acessibilidade_rampas": 1,
+          "in_acessibilidade_corrimao": 0,
+          "in_acessibilidade_elevador": 0,
+          "in_acessibilidade_pisos_tateis": 0,
+          "in_acessibilidade_vao_livre": 0,
+          "qt_salas_utilizadas_acessiveis": 1,
+          "in_acessibilidade_inexistente": 0,
+          "in_acessibilidade_sinal_tatil": 0,
+          "in_acessibilidade_sinal_sonoro": 0,
+          "in_acessibilidade_sinal_visual": 0,
+          "tp_aee": 1,
+          "in_sala_atendimento_especial": 1,
+          "in_reserva_pcd": null,
+          "qt_prof_psicologo": 0,
+          "qt_prof_assist_social": 0
+        },
+        "composicao_municipal": {
+          "in_acessibilidade_rampas": {
+            "quantidade_presentes": 48,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 24.24,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_corrimao": {
+            "quantidade_presentes": 11,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 5.56,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_elevador": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_pisos_tateis": {
+            "quantidade_presentes": 3,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 1.52,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_vao_livre": {
+            "quantidade_presentes": 45,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 22.73,
+            "cobertura_percentual": 97.54
+          },
+          "qt_salas_utilizadas_acessiveis": {
+            "quantidade_presentes": 15,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 7.58,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_inexistente": {
+            "quantidade_presentes": 125,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 63.13,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_sinal_tatil": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_sinal_sonoro": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.54
+          },
+          "in_acessibilidade_sinal_visual": {
+            "quantidade_presentes": 2,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 1.01,
+            "cobertura_percentual": 97.54
+          },
+          "tp_aee": {
+            "quantidade_presentes": 43,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 21.72,
+            "cobertura_percentual": 97.54
+          },
+          "in_sala_atendimento_especial": {
+            "quantidade_presentes": 24,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 12.12,
+            "cobertura_percentual": 97.54
+          },
+          "in_reserva_pcd": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 0,
+            "quantidade_sem_dados": 203,
+            "percentual_presentes": null,
+            "cobertura_percentual": 0.0
+          },
+          "qt_prof_psicologo": {
+            "quantidade_presentes": 0,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.0,
+            "cobertura_percentual": 97.54
+          },
+          "qt_prof_assist_social": {
+            "quantidade_presentes": 1,
+            "quantidade_validos": 198,
+            "quantidade_sem_dados": 5,
+            "percentual_presentes": 0.51,
+            "cobertura_percentual": 97.54
+          }
+        }
+      }
+    ]
+  }
+}

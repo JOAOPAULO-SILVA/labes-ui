@@ -4,9 +4,9 @@ export const environment = {
   /** Distorção Idade-Série: prévia fictícia até a API publicada ter a BE16/BE17. */
   distorcaoFicticia: false,
   /**
-   * Análise temporal de Acessibilidade e Conectividade (FE27–FE30): `true` usa dados simulados
-   * até a BE23 e a BE24 estarem no Render. Proposta das rotas em
-   * docs/contratos/acessibilidade-conectividade-be23-be24.md.
+   * Análise temporal de Acessibilidade (FE27/FE28) e Conectividade (FE29/FE30): `true` usa dados
+   * simulados até a BE23 e a BE24 serem conferidas no Render (as rotas da escola devolvem 500 na
+   * main de 24/12). Ver docs/contratos/acessibilidade-conectividade-be23-be24.md.
    */
   acessibilidadeTemporalFicticia: true,
   conectividadeTemporalFicticia: true,

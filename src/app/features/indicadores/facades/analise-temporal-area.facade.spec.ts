@@ -5,21 +5,13 @@ import { firstValueFrom, of } from 'rxjs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ApiConfiguration } from '../../../core/api/api-configuration';
-import {
-  gerarComparacaoAreaFicticia,
-  gerarVisaoMunicipioAreaFicticia,
-} from '../mocks/analise-temporal-area.mock';
+import amostraBe23 from '../mocks/amostra-be23-acessibilidade-escola.json';
 import { EscolaBuscaModel } from '../models/infraestrutura.models';
-import {
-  AREA_ACESSIBILIDADE,
-  AREA_ANALISE_TEMPORAL,
-  AREA_CONECTIVIDADE,
-  ConfigAreaAnaliseTemporal,
-} from '../utils/area-analise-temporal';
+import { AREA_ACESSIBILIDADE, AREA_ANALISE_TEMPORAL } from '../utils/area-analise-temporal';
 import { AcessibilidadeFacade } from './acessibilidade.facade';
 import {
   ANALISE_TEMPORAL_AREA_FICTICIA,
-  AnaliseTemporalAreaApiFacade,
+  AnaliseTemporalAcessibilidadeApiFacade,
   AnaliseTemporalFicticiaFacade,
   FONTE_ANALISE_TEMPORAL,
   provideAnaliseTemporalDaArea,
@@ -86,105 +78,67 @@ describe('AnaliseTemporalFicticiaFacade', () => {
   });
 });
 
-describe('AnaliseTemporalAreaApiFacade (proposta da BE23/BE24)', () => {
+describe('AnaliseTemporalAcessibilidadeApiFacade (BE23)', () => {
   const ROOT = 'http://api.teste';
-  const catalogo = {
-    listarEscolasParaBusca: () => of([ESCOLA]),
-  } as unknown as InfraestruturaFacade;
-  const filtros = { listarFiltros: () => of({ anos: [2022, 2023], metricas: [], municipios: [] }) };
   let http: HttpTestingController;
 
-  const criarApi = (area: ConfigAreaAnaliseTemporal = AREA_ACESSIBILIDADE) => {
+  const criarApi = () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
-    return TestBed.runInInjectionContext(
-      () =>
-        new AnaliseTemporalAreaApiFacade(area, filtros, catalogo, TestBed.inject(HttpClient), ROOT),
-    );
+    return new AnaliseTemporalAcessibilidadeApiFacade(criar(), TestBed.inject(HttpClient), ROOT);
   };
 
   afterEach(() => http.verify());
 
-  it('pede a comparação da escola com o prefixo da área, rede, anos e indicadores', async () => {
+  it('pede a BE23 com rede e anos, sem indicadores, e mapeia a resposta real', async () => {
     const api = criarApi();
     const recorte = {
       rede_ensino: ['Municipal' as const],
-      ano_inicio: 2022,
+      ano_inicio: 2023,
       ano_fim: 2025,
-      indicadores: ['in_acessibilidade_rampas', 'in_acessibilidade_elevador'],
+      indicadores: ['in_acessibilidade_rampas'],
     };
-    const resposta = firstValueFrom(api.obterComparacaoEscolaMunicipio(15012345, recorte));
+    const resposta = firstValueFrom(api.obterComparacaoEscolaMunicipio(15068293, recorte));
     const req = http.expectOne(
       (r) =>
-        r.url === `${ROOT}/acessibilidade/analise-temporal/escolas/15012345/comparacao-municipio`,
+        r.url === `${ROOT}/acessibilidade/analise-temporal/escolas/15068293/comparacao-municipio`,
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.getAll('rede_ensino')).toEqual(['Municipal']);
-    expect(req.request.params.get('ano_inicio')).toBe('2022');
+    expect(req.request.params.get('ano_inicio')).toBe('2023');
     expect(req.request.params.get('ano_fim')).toBe('2025');
-    expect(req.request.params.getAll('indicadores')).toEqual(recorte.indicadores);
+    // A BE23 não aceita `indicadores`: o índice usa sempre as 15 métricas.
+    expect(req.request.params.has('indicadores')).toBe(false);
 
-    const corpo = gerarComparacaoAreaFicticia(
-      {
-        area: 'acessibilidade',
-        indicadores: AREA_ACESSIBILIDADE.indicadores,
-        semente: AREA_ACESSIBILIDADE.semente,
-      },
-      ESCOLA,
-      recorte,
-    );
-    req.flush({ descricao: 'comparacao_acessibilidade_municipio', data: corpo });
+    req.flush(amostraBe23);
     const comparacao = await resposta;
-    // Os mappers da BE13 servem: percorrem as chaves de indicadores que a resposta trouxer.
-    expect(comparacao.metodologia.indicadores).toEqual(recorte.indicadores);
-    expect(Object.keys(comparacao.serie[0].composicao_escola)).toEqual(recorte.indicadores);
+    expect(comparacao.metodologia.indicadores).toEqual([...AREA_ACESSIBILIDADE.indicadores]);
+    expect(comparacao.municipio).toEqual({ co_municipio: 1502103, no_municipio: 'Cametá' });
   });
 
-  it('sem recorte nem indicadores, não manda parâmetros extras', async () => {
+  it('sem recorte não manda parâmetros e traduz os erros como na infraestrutura', async () => {
     const api = criarApi();
     const falha = firstValueFrom(api.obterComparacaoEscolaMunicipio(15012345));
     const req = http.expectOne(() => true);
     expect(req.request.params.keys()).toEqual([]);
-    req.flush(null, { status: 503, statusText: 'Service Unavailable' });
-    await expect(falha).rejects.toMatchObject({ codigo: 'warehouse_unavailable' });
+    req.flush({ code: 'internal_error', message: 'x' }, { status: 500, statusText: 'Erro' });
+    await expect(falha).rejects.toMatchObject({ codigo: 'internal_error' });
   });
 
-  it('pede a visão Município da área e traduz os erros como na infraestrutura', async () => {
-    const api = criarApi(AREA_CONECTIVIDADE);
-    const recorte = {
-      rede_ensino: [],
-      ano_inicio: 2022,
-      ano_fim: 2025,
-      indicadores: ['in_internet', 'in_tablet_aluno'],
-    };
-    const resposta = firstValueFrom(api.obterVisaoTemporalMunicipio(1501402, recorte));
-    const req = http.expectOne(
-      `${ROOT}/conectividade/analise-temporal/municipios/1501402?ano_inicio=2022&ano_fim=2025&indicadores=in_internet&indicadores=in_tablet_aluno`,
+  it('a visão Município continua simulada, porque a BE23 não tem a rota', async () => {
+    const api = criarApi();
+    const visao = await firstValueFrom(
+      api.obterVisaoTemporalMunicipio(1501402, {
+        rede_ensino: [],
+        ano_inicio: 2022,
+        ano_fim: 2025,
+        indicadores: ['in_acessibilidade_rampas'],
+      }),
     );
-    req.flush({
-      descricao: 'visao_temporal_municipio_conectividade',
-      data: gerarVisaoMunicipioAreaFicticia(
-        {
-          area: 'conectividade',
-          indicadores: AREA_CONECTIVIDADE.indicadores,
-          semente: AREA_CONECTIVIDADE.semente,
-        },
-        { co_municipio: 1501402, no_municipio: 'Belém' },
-        recorte,
-      ),
-    });
-    expect((await resposta).filtros.indicadores).toEqual(recorte.indicadores);
-
-    const falha = firstValueFrom(api.obterVisaoTemporalMunicipio(1501402, recorte));
-    http
-      .expectOne(() => true)
-      .flush({ code: 'not_found', message: 'x' }, { status: 404, statusText: 'Not Found' });
-    await expect(falha).rejects.toMatchObject({
-      codigo: 'not_found',
-      mensagem: 'Município não encontrado na fonte consultada.',
-    });
+    http.expectNone(() => true);
+    expect(visao.metodologia.versao).toContain('ficticia');
   });
 });
 
@@ -199,7 +153,7 @@ describe('provideAnaliseTemporalDaArea', () => {
         { provide: InfraestruturaFacade, useValue: { listarEscolasParaBusca: () => of([]) } },
         {
           provide: ANALISE_TEMPORAL_AREA_FICTICIA,
-          useValue: { acessibilidade: ficticia, conectividade: true },
+          useValue: { acessibilidade: ficticia },
         },
         ...provideAnaliseTemporalDaArea(AREA_ACESSIBILIDADE, AcessibilidadeFacade),
       ],
@@ -216,10 +170,13 @@ describe('provideAnaliseTemporalDaArea', () => {
     expect(area.avisoFicticio).toBe(AREA_ACESSIBILIDADE.avisoFicticio);
   });
 
-  it('com a flag desligada, consome a API da área e tira o aviso', () => {
+  it('com a flag desligada, consome a BE23 na escola e só a aba Município avisa da prévia', () => {
     const { fonte, area } = montar(false);
-    expect(fonte).toBeInstanceOf(AnaliseTemporalAreaApiFacade);
-    expect(area.avisoFicticio).toBeNull();
+    expect(fonte).toBeInstanceOf(AnaliseTemporalAcessibilidadeApiFacade);
+    expect(area.avisoFicticio).toEqual({
+      escola: null,
+      municipio: AREA_ACESSIBILIDADE.avisoFicticio.municipio,
+    });
     expect(area.indicadores).toEqual(AREA_ACESSIBILIDADE.indicadores);
   });
 });

@@ -1,0 +1,47 @@
+/* FE29/FE30: seletor da métrica do gráfico e tabela por métrica (BE24). */
+.metrica-grafico {
+  display: grid;
+  grid-template-columns: minmax(220px, 360px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.tabela-conectividade__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 12px;
+
+  h2 {
+    margin: 0;
+  }
+
+  app-select {
+    min-width: 140px;
+  }
+}
+
+.tabela-conectividade__detalhe {
+  display: block;
+  margin-top: 4px;
+  color: var(--sie-color-muted);
+  font-size: 0.8rem;
+}
+
+.situacao-ano {
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #f1d9a6;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: var(--sie-color-text);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 720px) {
+  .metrica-grafico {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,10 +2,9 @@
  * Áreas da análise temporal (escola × município, visão Município e comparação múltipla).
  *
  * As telas foram feitas para infraestrutura (REQ07, BE13/BE15) e servem também para
- * acessibilidade e conectividade: cada rota fornece a configuração da área em
- * `AREA_ANALISE_TEMPORAL` (padrão: infraestrutura). O índice de cada área segue a mesma regra
- * da infraestrutura (indicadores sim/não, mesmo peso); para acessibilidade e conectividade a
- * lista de indicadores é provisória até a squad de dados e os requisitos a validarem.
+ * acessibilidade (BE23): cada rota fornece a configuração da área em `AREA_ANALISE_TEMPORAL`
+ * (padrão: infraestrutura). Conectividade tem telas próprias (`pages/conectividade/`), porque a
+ * BE24 agrega cada métrica pelo seu tipo e não calcula índice.
  */
 import { InjectionToken } from '@angular/core';
 
@@ -20,8 +19,9 @@ import {
   textosComparacaoDaArea,
 } from '../mappers/comparacao-grafico.mapper';
 import { TextosMunicipioModel, textosMunicipioDaArea } from '../mappers/visao-municipio.mapper';
+import { MINIMO_ANOS_BE23 } from '../models/acessibilidade-temporal.contrato';
 
-export type AreaAnaliseTemporal = 'infraestrutura' | 'acessibilidade' | 'conectividade';
+export type AreaAnaliseTemporal = 'infraestrutura' | 'acessibilidade';
 
 /** Anos dos dados fictícios, os mesmos do período padrão da infraestrutura. */
 export const ANOS_FICTICIOS = [2022, 2023, 2024, 2025] as const;
@@ -34,9 +34,9 @@ export interface TextosComparacaoMultiplaModel {
 }
 
 /**
- * Seletor de indicadores da Análise por Escola (FE27, FE29): o índice da escola e a média de
- * referência passam a considerar só os recursos de acessibilidade ou as métricas de
- * conectividade marcados. Usa o mesmo vocabulário da aba Município.
+ * Seletor de indicadores da Análise por Escola (FE27): o índice da escola e a média de
+ * referência passam a considerar só os recursos marcados. Usa o mesmo vocabulário da aba
+ * Município. Fica desligado enquanto a BE23 não aceitar `indicadores`.
  */
 export interface SeletorIndicadoresEscolaModel {
   /** Título do grupo nos filtros, como na aba Município. */
@@ -45,6 +45,11 @@ export interface SeletorIndicadoresEscolaModel {
   dica: string;
   /** Mensagem com nenhum indicador marcado. */
   erro: string;
+}
+
+export interface AvisosFicticiosAreaModel {
+  escola: string | null;
+  municipio: string | null;
 }
 
 export interface ConfigAreaAnaliseTemporal {
@@ -58,86 +63,66 @@ export interface ConfigAreaAnaliseTemporal {
   textosMunicipio: TextosMunicipioModel;
   textosComparacaoMultipla: TextosComparacaoMultiplaModel;
   /**
-   * `null` na infraestrutura: a BE13 calcula o índice sempre com todos os indicadores. As
-   * propostas da BE23 e da BE24 recebem `indicadores` também na comparação da escola.
+   * `null` quando a API calcula o índice sempre com todos os indicadores (BE13 e BE23).
    */
   seletorEscola: SeletorIndicadoresEscolaModel | null;
   /**
-   * FE27 e FE29 comparam a escola com "as demais da mesma rede no município": escolher a escola
-   * leva a rede dela para o filtro da referência (que continua editável). Na infraestrutura, a
+   * A FE27 compara a escola com "as demais da mesma rede no município": escolher a escola leva a
+   * rede dela para o filtro da referência (que continua editável). Na infraestrutura, a
    * referência começa com todas as redes (REQ07).
    */
   referenciaNaRedeDaEscola: boolean;
-  /** Aviso de prévia quando os dados são fictícios; `null` com dados da API. */
-  avisoFicticio: string | null;
+  /** Anos inclusivos mínimos na aba da escola: 2 na BE13, 3 na BE23. */
+  minimoAnosEscola: number;
+  /** Aviso de prévia de cada aba quando os dados são fictícios; `null` com dados da API. */
+  avisoFicticio: AvisosFicticiosAreaModel;
   /** Varia os valores fictícios da comparação múltipla entre as áreas. */
   semente: number;
 }
 
-/** Acessibilidade: os 10 indicadores sim/não (sem `inexistente`, `tp_aee` e quantidades). */
+/**
+ * Acessibilidade: as 15 métricas da BE23, na ordem da API. `qt_*` e `tp_aee` contam como presença
+ * quando maiores que zero; `in_acessibilidade_inexistente` entra como as demais (regra da BE23,
+ * ainda não homologada por Dados).
+ */
 export const INDICADORES_ACESSIBILIDADE = [
   'in_acessibilidade_rampas',
   'in_acessibilidade_corrimao',
   'in_acessibilidade_elevador',
   'in_acessibilidade_pisos_tateis',
   'in_acessibilidade_vao_livre',
+  'qt_salas_utilizadas_acessiveis',
+  'in_acessibilidade_inexistente',
   'in_acessibilidade_sinal_tatil',
   'in_acessibilidade_sinal_sonoro',
   'in_acessibilidade_sinal_visual',
+  'tp_aee',
   'in_sala_atendimento_especial',
   'in_reserva_pcd',
+  'qt_prof_psicologo',
+  'qt_prof_assist_social',
 ] as const;
 
-/** Mesmos rótulos do detalhe da escola de acessibilidade. */
 export const LABELS_ACESSIBILIDADE: Readonly<Record<string, string>> = {
   in_acessibilidade_rampas: 'Rampas de acesso',
   in_acessibilidade_corrimao: 'Corrimão',
   in_acessibilidade_elevador: 'Elevador',
   in_acessibilidade_pisos_tateis: 'Pisos táteis',
   in_acessibilidade_vao_livre: 'Vão livre',
+  qt_salas_utilizadas_acessiveis: 'Salas acessíveis',
+  in_acessibilidade_inexistente: 'Nenhum recurso de acessibilidade (declarado)',
   in_acessibilidade_sinal_tatil: 'Sinalização tátil',
   in_acessibilidade_sinal_sonoro: 'Sinalização sonora',
   in_acessibilidade_sinal_visual: 'Sinalização visual',
+  tp_aee: 'Atendimento educacional especializado',
   in_sala_atendimento_especial: 'Sala de atendimento especial',
   in_reserva_pcd: 'Reserva de vagas PCD',
+  qt_prof_psicologo: 'Profissionais de psicologia',
+  qt_prof_assist_social: 'Profissionais de assistência social',
 };
 
-/** Conectividade: os 13 indicadores sim/não (sem `tp_rede_local` e quantidades). */
-export const INDICADORES_CONECTIVIDADE = [
-  'in_internet',
-  'in_internet_alunos',
-  'in_internet_administrativo',
-  'in_internet_aprendizagem',
-  'in_internet_comunidade',
-  'in_banda_larga',
-  'in_acesso_internet_computador',
-  'in_aces_internet_disp_pessoais',
-  'in_computador',
-  'in_desktop_aluno',
-  'in_comp_portatil_aluno',
-  'in_tablet_aluno',
-  'in_redes_sociais',
-] as const;
-
-/** Mesmos rótulos do detalhe da escola de conectividade. */
-export const LABELS_CONECTIVIDADE: Readonly<Record<string, string>> = {
-  in_internet: 'Internet',
-  in_internet_alunos: 'Internet para alunos',
-  in_internet_administrativo: 'Internet administrativo',
-  in_internet_aprendizagem: 'Internet para aprendizagem',
-  in_internet_comunidade: 'Internet para a comunidade',
-  in_banda_larga: 'Banda larga',
-  in_acesso_internet_computador: 'Acesso à internet via computador',
-  in_aces_internet_disp_pessoais: 'Acesso à internet via dispositivos pessoais',
-  in_computador: 'Computador',
-  in_desktop_aluno: 'Desktop para alunos',
-  in_comp_portatil_aluno: 'Computador portátil para alunos',
-  in_tablet_aluno: 'Tablet para alunos',
-  in_redes_sociais: 'Redes sociais',
-};
-
-/** Abas de acessibilidade e conectividade: as duas visões e o panorama do Pará. */
-function abasDaArea(area: AreaAnaliseTemporal): AbaAnaliseTemporal[] {
+/** Abas de acessibilidade: as duas visões e o panorama do Pará. */
+export function abasDaArea(area: string): AbaAnaliseTemporal[] {
   const base = `/indicadores/${area}/analise-temporal`;
   return [
     { rotulo: 'Análise por Escola', rota: base, icone: 'pi-building', exata: true },
@@ -155,8 +140,10 @@ function textosComparacaoMultipla(nome: string, termo: string): TextosComparacao
   };
 }
 
-const avisoFicticio = (termo: string, api: string, zero: string): string =>
-  `Os valores desta análise são simulados: a API de ${termo} (${api}) ainda não tem as rotas de comparação escola × município e de visão Município. Os indicadores do índice são provisórios (só os indicadores sim/não, com o mesmo peso, como na infraestrutura). Para conferir os estados da tela, há casos simulados: falha de consulta em Breves, nenhuma escola com ${zero} em Cametá (zero declarado), rede Federal sem escolas de referência e anos sem informação em parte das escolas e dos municípios. Os valores serão trocados pelos dados reais quando a API estiver disponível.`;
+const CASOS_SIMULADOS =
+  'Para conferir os estados da tela, há casos simulados: falha de consulta em Breves, nenhuma escola com elevador em Cametá (zero declarado), rede Federal sem escolas de referência e anos sem informação em parte das escolas e dos municípios.';
+
+const TEXTOS_ESCOLA_ACESSIBILIDADE = textosComparacaoDaArea('Acessibilidade', 'acessibilidade');
 
 export const AREA_INFRAESTRUTURA: ConfigAreaAnaliseTemporal = {
   area: 'infraestrutura',
@@ -169,7 +156,8 @@ export const AREA_INFRAESTRUTURA: ConfigAreaAnaliseTemporal = {
   textosComparacaoMultipla: textosComparacaoMultipla('Infraestrutura', 'infraestrutura'),
   seletorEscola: null,
   referenciaNaRedeDaEscola: false,
-  avisoFicticio: null,
+  minimoAnosEscola: 2,
+  avisoFicticio: { escola: null, municipio: null },
   semente: 0,
 };
 
@@ -179,41 +167,29 @@ export const AREA_ACESSIBILIDADE: ConfigAreaAnaliseTemporal & { area: 'acessibil
   indicadores: INDICADORES_ACESSIBILIDADE,
   labels: LABELS_ACESSIBILIDADE,
   abas: abasDaArea('acessibilidade'),
-  textosEscola: textosComparacaoDaArea('Acessibilidade', 'acessibilidade'),
+  textosEscola: {
+    ...TEXTOS_ESCOLA_ACESSIBILIDADE,
+    regras: [
+      ...TEXTOS_ESCOLA_ACESSIBILIDADE.regras,
+      'O índice considera as 15 métricas de acessibilidade do Censo Escolar. Salas acessíveis, profissionais de psicologia e de assistência social e o atendimento educacional especializado contam como presentes quando são maiores que zero.',
+      'O município de referência de cada ano é o do registro da escola no Censo daquele ano.',
+    ],
+  },
   textosMunicipio: textosMunicipioDaArea('Acessibilidade', 'acessibilidade'),
   textosComparacaoMultipla: textosComparacaoMultipla('Acessibilidade', 'acessibilidade'),
-  seletorEscola: {
-    grupo: 'Seletor de indicadores',
-    rotulo: 'Indicadores de acessibilidade',
-    dica: 'Todos marcados por padrão; o índice considera só os indicadores marcados (no mínimo 1), como rampas, elevador, pisos táteis e sala de atendimento especial.',
-    erro: 'Selecione no mínimo 1 indicador.',
-  },
+  // A BE23 não recebe `indicadores`: o índice usa sempre as 15 métricas. O seletor volta quando
+  // a API aceitar o recorte (ver docs/contratos/acessibilidade-conectividade-be23-be24.md).
+  seletorEscola: null,
   referenciaNaRedeDaEscola: true,
-  avisoFicticio: avisoFicticio('acessibilidade', 'BE23', 'elevador'),
+  minimoAnosEscola: MINIMO_ANOS_BE23,
+  avisoFicticio: {
+    escola: `Os valores desta análise são simulados. A consulta da BE23 (#120) já está no labes-api, mas ainda não foi conferida no ambiente publicado. A tela já segue o contrato dela: as 15 métricas de acessibilidade, a referência nas demais escolas da mesma rede no município e um intervalo de no mínimo 3 anos. ${CASOS_SIMULADOS}`,
+    municipio: `Os valores desta análise são simulados: a BE23 (#120) publicou só a comparação por escola, sem a rota da visão Município. A tela usa as mesmas 15 métricas e a mesma regra de cálculo da BE23. ${CASOS_SIMULADOS}`,
+  },
   semente: 1_000_003,
 };
 
-export const AREA_CONECTIVIDADE: ConfigAreaAnaliseTemporal & { area: 'conectividade' } = {
-  area: 'conectividade',
-  nome: 'Conectividade',
-  indicadores: INDICADORES_CONECTIVIDADE,
-  labels: LABELS_CONECTIVIDADE,
-  abas: abasDaArea('conectividade'),
-  textosEscola: textosComparacaoDaArea('Conectividade', 'conectividade'),
-  textosMunicipio: textosMunicipioDaArea('Conectividade', 'conectividade'),
-  textosComparacaoMultipla: textosComparacaoMultipla('Conectividade', 'conectividade'),
-  seletorEscola: {
-    grupo: 'Seletor de indicadores',
-    rotulo: 'Indicadores de conectividade',
-    dica: 'Todos marcados por padrão; o índice considera só os indicadores marcados (no mínimo 1), como internet, internet para alunos e para aprendizagem, banda larga, computadores, portáteis e tablets.',
-    erro: 'Selecione no mínimo 1 indicador.',
-  },
-  referenciaNaRedeDaEscola: true,
-  avisoFicticio: avisoFicticio('conectividade', 'BE24', 'tablet para alunos'),
-  semente: 2_000_029,
-};
-
-/** Área da tela; cada rota de acessibilidade e conectividade fornece a sua. */
+/** Área da tela; a rota de acessibilidade fornece a sua. */
 export const AREA_ANALISE_TEMPORAL = new InjectionToken<ConfigAreaAnaliseTemporal>(
   'AREA_ANALISE_TEMPORAL',
   { providedIn: 'root', factory: () => AREA_INFRAESTRUTURA },

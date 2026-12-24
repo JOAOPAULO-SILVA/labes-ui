@@ -1,240 +1,114 @@
-# Proposta de contrato: análise temporal de Acessibilidade (BE23) e Conectividade (BE24)
+# Integração: análise temporal de Acessibilidade (BE23) e Conectividade (BE24)
 
-**Situação:** proposta v0 do front, 23/12/2026. A BE23 e a BE24 ainda não têm branch nem contrato no `labes-api`, e o levantamento #107 ainda está aberto. Até as rotas serem publicadas, o front (FE27 a FE30) usa dados simulados neste formato e avisa na tela (`acessibilidadeTemporalFicticia: true` e `conectividadeTemporalFicticia: true` nos três environments).
+**Situação em 24/12/2026.** A BE23 (#120, PR #42) e a BE24 (#123, PR #43) estão na main do `labes-api`. O front já segue os dois contratos. A proposta v0 do front, de 23/12, foi substituída onde o back decidiu diferente. Ainda não foi possível conferir nada no Render (a API publicada não respondeu). As rotas de escola das duas áreas devolvem 500 na main (seção 4).
+
+**Flags:**
+
+| Flag                             | Local (`environment.ts`)              | Vercel e produção                  |
+| -------------------------------- | ------------------------------------- | ---------------------------------- |
+| `acessibilidadeTemporalFicticia` | `false`: a aba da escola chama a BE23 | `true`: as duas abas são simuladas |
+| `conectividadeTemporalFicticia`  | `false`: as duas abas chamam a BE24   | `true`: as duas abas são simuladas |
+
+A visão Município de acessibilidade continua simulada com qualquer valor da flag, porque a BE23 não tem essa rota. A tela avisa isso.
 
 **Cards:**
 
-- Acessibilidade (US #108): BE23 #120 (Amanda), FE27 #121 (Gustavo), FE28 #122 (João).
-- Conectividade (H5 #111): BE24 #123 (Amanda), FE29 #124 (João), FE30 #125 (Gustavo).
-- Levantamento: #107 (indicadores, unidades, denominadores e primeiro recorte).
+- Acessibilidade (US #108): BE23 #120, FE27 #121 (escola) e FE28 #122 (município).
+- Conectividade (H5 #111): BE24 #123, FE29 #124 (escola) e FE30 #125 (município).
 
-**Insumos:**
+## 1. Acessibilidade: BE23
 
-- BE13 (comparação Escola × Município) e BE15 (visão Município) da infraestrutura, já publicadas;
-- campos que as rotas `/acessibilidade` e `/conectividade` já expõem (`gold.fato_acessibilidade` e `gold.fato_conectividade`).
+`GET /acessibilidade/analise-temporal/escolas/{co_entidade}/comparacao-municipio?rede_ensino&ano_inicio&ano_fim`
 
-**No front:**
+A resposta tem quase o formato da BE13. Por isso a FE27 usa a mesma tela da infraestrutura. O mapper fica em `mappers/acessibilidade-temporal.mapper.ts` e os tipos em `models/acessibilidade-temporal.contrato.ts`. As diferenças em relação à BE13 são estas:
 
-- fonte dos dados e flag em `src/app/features/indicadores/facades/analise-temporal-area.facade.ts`. Com a flag em `false`, `AnaliseTemporalAreaApiFacade` já chama as rotas abaixo;
-- dados simulados em `mocks/analise-temporal-area.mock.ts`;
-- indicadores, rótulos e textos de cada área em `utils/area-analise-temporal.ts`.
+| BE23                                                                                             | Como o front trata                                                                                        |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Não tem `municipio` no topo; cada ponto traz `municipio_referencia` (o município histórico)      | O topo recebe o município do último ano com vínculo. A tela já usa o de cada ponto.                       |
+| Não tem `cobertura_indicadores_reduzida` nem `quantidade_escolas_referencia`                     | `false` e "válidos + sem dados", sem inventar regra.                                                      |
+| Estado novo `municipio_historico_indisponivel`                                                   | A composição municipal do ano aparece como "sem registro".                                                |
+| Não aceita `indicadores` nem `pibid`                                                             | O seletor de indicadores da FE27 fica desligado (`seletorEscola: null`); a tela continua pronta para ele. |
+| Intervalo mínimo de 3 anos (`ano_fim - ano_inicio >= 2`); a mensagem de erro fala em "dois anos" | O controle de anos da aba exige 3 (`minimoAnosEscola`).                                                   |
+| As 15 métricas do Censo; `qt_*` e `tp_aee` contam como presença quando > 0                       | `INDICADORES_ACESSIBILIDADE` usa as 15, na ordem da API, e as regras da tela explicam a conversão.        |
 
-## 1. Convenções (as mesmas da BE13 e da BE15)
+Exemplo real (banco local, com a correção da seção 4): escola 15068293, EMEF Coronel Raimundo Leão, em Cametá, rede Municipal. De 2023 a 2025, o índice foi 28,57%, 35,71% e 28,57%. A média das demais escolas ficou entre 11% e 12%, com 197 a 198 pares válidos. A amostra está em `mocks/amostra-be23-acessibilidade-escola.json`.
 
-- Mesmas sub-rotas da infraestrutura, com o prefixo da área (`/acessibilidade` ou `/conectividade`).
-- Resposta de sucesso no envelope `{ "descricao": "<identificador>", "data": { ... } }`.
-- Erro no formato `{ "code": "<código estável>", "message": "<texto legível>" }`, com os códigos da BE13 (seção 5).
-- Escola identificada pelo INEP (`co_entidade`); município, pelo código IBGE de 7 dígitos.
-- Percentuais de 0 a 100, como número com até duas casas, como na BE13 e na BE15.
-- `null` indica ausência de informação. Nunca zero. Zero é zero declarado: há respostas válidas e nenhuma escola (ou nenhum indicador) tem o recurso.
-- `rede_ensino` é opcional e repetível (`Federal`, `Estadual`, `Municipal`, `Privada`).
-- `ano_inicio` e `ano_fim` cobrem pelo menos dois anos, como na BE13.
-- `indicadores` é repetível.
-- A série traz um ponto por ano disponível no intervalo, em ordem crescente, inclusive os anos sem dados da escola.
+## 2. Conectividade: BE24
 
-## 2. Rotas
+- `GET /conectividade/analise-temporal/municipios/{co_municipio}?rede_ensino&pibid&ano_inicio&ano_fim&indicadores` (FE30), no mínimo 2 anos.
+- `GET /conectividade/analise-temporal/escolas/{co_entidade}/comparacao-municipio`, com os mesmos parâmetros (FE29), no mínimo 3 anos.
 
-### 2.1 `GET /{area}/analise-temporal/escolas/{co_entidade}/comparacao-municipio` (FE27, FE29)
+A BE24 não calcula índice: cada métrica é agregada pelo seu tipo. Por isso FE29 e FE30 têm telas próprias, em `pages/conectividade/analise-temporal-*-page/`:
 
-A BE13 com um parâmetro a mais: `indicadores`. FE27 e FE29 pedem a seleção dos recursos ou métricas também na visão da escola.
+| Tipo       | Métricas                                                        | Gráfico e tabela                                                                                                      |
+| ---------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Presença   | 13 campos `in_*`                                                | Percentual de escolas com "sim" entre as respostas válidas. Na escola: Sim/Não e a diferença em pontos percentuais.   |
+| Categoria  | `tp_rede_local` (códigos 0 a 3; 9 = não informado)              | Barras empilhadas com a distribuição. Na escola: a categoria dela, anotada no gráfico.                                |
+| Quantidade | `qt_desktop_aluno`, `qt_comp_portatil_aluno`, `qt_tablet_aluno` | Média de equipamentos por escola e o total, nunca em percentual. 88888 é valor extremo: fica fora da soma e da média. |
 
-| Parâmetro               | Obrigatório | Descrição                                                                                                                 |
-| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `co_entidade` (caminho) | sim         | INEP da escola.                                                                                                           |
-| `rede_ensino`           | não         | Rede das escolas de referência. A escola consultada continua como alvo.                                                   |
-| `ano_inicio`, `ano_fim` | não         | Padrão: 2022 e 2025.                                                                                                      |
-| `indicadores`           | não         | Restringe o índice da escola e a referência a esses indicadores. Ausente: todos os da área. Indicador de outra área: 422. |
+Filtros das duas telas:
 
-**Grupo de referência (critério 1 da BE23 e da BE24):** as demais escolas elegíveis **da mesma rede** no mesmo município, sem a escola selecionada. O front já manda em `rede_ensino` a rede da escola escolhida. O usuário pode limpar o filtro para comparar com todas as redes.
+- rede;
+- PIBID ("com", "sem" ou vazio);
+- período;
+- as 17 métricas, com pelo menos uma marcada.
 
-Exemplo (dados simulados, acessibilidade, dois indicadores, 2023 e 2024):
+Na escola, rede e PIBID recortam só as escolas de referência, e escolher a escola leva a rede dela para o filtro.
 
-```json
-{
-  "descricao": "comparacao_acessibilidade_escola_municipio",
-  "data": {
-    "filtros": { "rede_ensino": ["Municipal"], "ano_inicio": 2023, "ano_fim": 2024 },
-    "escola": { "co_entidade": 15012345, "no_entidade": "EMEF Exemplo" },
-    "municipio": { "co_municipio": 1501402, "no_municipio": "Belém" },
-    "metodologia": {
-      "versao": "acessibilidade-v1",
-      "homologada": false,
-      "anos": [2023, 2024],
-      "indicadores": ["in_acessibilidade_rampas", "in_acessibilidade_elevador"],
-      "total_indicadores": 2,
-      "cobertura_minima_percentual": null,
-      "observacao": "…",
-      "avisos": []
-    },
-    "serie": [
-      {
-        "ano": 2024,
-        "situacao": "disponivel",
-        "indice_escola_percentual": 100,
-        "media_municipal_percentual": 30.68,
-        "diferenca_pontos_percentuais": 69.32,
-        "quantidade_indicadores_presentes": 1,
-        "quantidade_indicadores_validos": 1,
-        "total_indicadores": 2,
-        "cobertura_indicadores_percentual": 50,
-        "quantidade_pares_validos": 12,
-        "denominador_pares": 13,
-        "cobertura_pares_percentual": 92.31,
-        "municipio_referencia": { "co_municipio": 1501402, "no_municipio": "Belém" },
-        "registro_historico_disponivel": true,
-        "cobertura_indicadores_reduzida": true,
-        "composicao_escola": { "in_acessibilidade_rampas": 1, "in_acessibilidade_elevador": null },
-        "composicao_municipal": {
-          "in_acessibilidade_rampas": {
-            "quantidade_presentes": 4,
-            "quantidade_validos": 11,
-            "quantidade_sem_dados": 2,
-            "quantidade_escolas_referencia": 13,
-            "percentual_presentes": 36.36,
-            "cobertura_percentual": 84.62
-          },
-          "in_acessibilidade_elevador": { "…": "mesmos campos" }
-        }
-      }
-    ]
-  }
-}
-```
+As duas telas mostram:
 
-Na composição da escola, `1` é "possui", `0` é "não possui" e `null` é "sem resposta".
+- um seletor da métrica do gráfico;
+- os cartões do último ano;
+- a cobertura por ano (no município);
+- uma tabela com todas as métricas do ano escolhido;
+- as regras.
 
-### 2.2 `GET /{area}/analise-temporal/municipios/{co_municipio}` (FE28, FE30)
+Onde fica cada parte:
 
-Igual à BE15: `rede_ensino` (opcional), `ano_inicio`, `ano_fim` e `indicadores` (obrigatório, no mínimo 1). Cada ponto da série traz:
+- tipos: `models/conectividade-temporal.contrato.ts`;
+- mapper: `mappers/conectividade-temporal.mapper.ts`;
+- facade: `facades/conectividade-temporal.facade.ts`;
+- mock no formato da BE24: `mocks/conectividade-temporal.mock.ts`.
 
-- `quantidade_escolas`: escolas elegíveis, o denominador;
-- `quantidade_escolas_com_informacao` e `quantidade_escolas_sem_dados`;
-- `cobertura_media_percentual`;
-- por indicador: presentes, válidos, sem dados, percentual e cobertura.
+Exemplo real (banco local): Cametá, todas as redes, 2025.
 
-Exemplo (dados simulados, conectividade; 2023 simula `sem_dados`):
+- 226 escolas elegíveis, 221 com informação (97,79%).
+- Internet: 70,59% (156 de 221).
+- Desktops para alunos: 210 no total, 0,95 por escola.
 
-```json
-{
-  "descricao": "visao_temporal_municipio_conectividade",
-  "data": {
-    "filtros": {
-      "rede_ensino": ["Municipal"],
-      "ano_inicio": 2023,
-      "ano_fim": 2024,
-      "indicadores": ["in_internet", "in_tablet_aluno"]
-    },
-    "municipio": { "co_municipio": 1501402, "no_municipio": "Belém" },
-    "metodologia": {
-      "versao": "conectividade-municipio-v1",
-      "homologada": false,
-      "formula": "media_simples_indices_escolares",
-      "avisos": []
-    },
-    "serie": [
-      {
-        "ano": 2023,
-        "situacao": "sem_dados",
-        "cobertura_media_percentual": null,
-        "quantidade_escolas": 6,
-        "quantidade_escolas_com_informacao": 0,
-        "quantidade_escolas_sem_dados": 6,
-        "indicadores": {}
-      },
-      {
-        "ano": 2024,
-        "situacao": "com_dados",
-        "cobertura_media_percentual": 40,
-        "quantidade_escolas": 5,
-        "quantidade_escolas_com_informacao": 5,
-        "quantidade_escolas_sem_dados": 0,
-        "indicadores": {
-          "in_internet": {
-            "quantidade_presentes": 1,
-            "quantidade_validos": 5,
-            "quantidade_sem_dados": 0,
-            "percentual_presentes": 20,
-            "cobertura_percentual": 100
-          },
-          "in_tablet_aluno": { "…": "mesmos campos" }
-        }
-      }
-    ]
-  }
-}
-```
+As amostras estão em `mocks/amostra-be24-*.json`.
 
-## 3. Indicadores (provisórios até o #107)
+A comparação múltipla por índice (protótipo fora do menu) saiu de conectividade, porque a BE24 não tem índice. Em acessibilidade ela continua.
 
-Por decisão do front para a prévia, o índice usa **só os indicadores sim/não, com o mesmo peso**, como na infraestrutura. Os nomes são os campos que a API já expõe.
+## 3. Casos simulados (modo de prévia)
 
-| Área                | Indicadores no índice                                                                                                                                                                                                                                                                                              | Fora do índice (a definir no #107)                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Acessibilidade (10) | `in_acessibilidade_rampas`, `in_acessibilidade_corrimao`, `in_acessibilidade_elevador`, `in_acessibilidade_pisos_tateis`, `in_acessibilidade_vao_livre`, `in_acessibilidade_sinal_tatil`, `in_acessibilidade_sinal_sonoro`, `in_acessibilidade_sinal_visual`, `in_sala_atendimento_especial`, `in_reserva_pcd`     | `in_acessibilidade_inexistente`: é o complemento dos demais e contaria em dobro. `tp_aee`: categoria. Quantidades: `qt_salas_utilizadas_acessiveis`, `qt_prof_assist_social`, `qt_prof_psicologo`. |
-| Conectividade (13)  | `in_internet`, `in_internet_alunos`, `in_internet_administrativo`, `in_internet_aprendizagem`, `in_internet_comunidade`, `in_banda_larga`, `in_acesso_internet_computador`, `in_aces_internet_disp_pessoais`, `in_computador`, `in_desktop_aluno`, `in_comp_portatil_aluno`, `in_tablet_aluno`, `in_redes_sociais` | `tp_rede_local`: categoria. Quantidades: `qt_desktop_aluno`, `qt_comp_portatil_aluno`, `qt_tablet_aluno`.                                                                                          |
+| Caso                      | Acessibilidade                                                                       | Conectividade                                             |
+| ------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Falha de consulta (503)   | Breves                                                                               | Breves                                                    |
+| Zero declarado            | Cametá: nenhuma escola com elevador                                                  | Cametá: nenhuma escola com tablet para alunos             |
+| Sem escolas de referência | Rede Federal                                                                         | Rede Federal (`denominador_zero` e `sem_pares_municipio`) |
+| Ano sem informação        | INEP múltiplo de 11 em 2024; município com código múltiplo de 7 (ex.: Belém) em 2023 | Os mesmos                                                 |
+| Valor extremo             | —                                                                                    | INEP múltiplo de 17: 88888 tablets em 2025                |
 
-**Quantidades e categorias.** A BE23 pede tratá-las "conforme a metodologia própria". A BE24 pede para não apresentar a contagem de tablets ou computadores como percentual. A proposta é um bloco separado do índice em cada ponto:
+## 4. Pendências no back
 
-- quantidades com a unidade, por exemplo: `"quantidades": { "qt_tablet_aluno": { "valor": 12, "unidade": "equipamentos" } }`. No município, a soma e a média por escola com informação;
-- categorias como distribuição, por exemplo: `"categorias": { "tp_rede_local": { "<código>": 4, "<código>": 1 } }`.
+1. **500 nas duas rotas de escola, para qualquer escola.** O `find_identificacao_escola` de `acessibilidade_comparacao_repository.py` (linha 112) e de `conectividade_temporal_repository.py` (linha 95) chama `f.outerjoin(...)` sobre `fato_*.c`, que é a coleção de colunas, e não a tabela.
+   - Correção de uma linha em cada arquivo: `.select_from(fato_acessibilidade.outerjoin(dim_entidade, ...))` e `.select_from(fato_conectividade.outerjoin(dim_entidade, ...))`.
+   - Com ela, as duas rotas respondem 200, com os valores das seções 1 e 2.
+   - Os testes do back não pegam o erro: os de serviço usam um repositório falso, e o teste SQL da BE23 não passa por essa consulta.
+2. **`in_acessibilidade_inexistente` conta como recurso presente.** A BE23 trata esse campo ("nenhum dos recursos") como as demais métricas. Uma escola que declara não ter nenhum recurso ganha um ponto no índice. A proposta do front deixava o campo fora do índice. Falta uma decisão de Dados.
+3. **A BE23 não tem visão Município**, que a FE28 pede, nem os parâmetros `indicadores` e `pibid`, que a FE27 pede (seleção de recursos e PIBID "quando aplicável").
+4. **Mínimo de anos diferente entre as rotas.** A BE23 e a rota de escola da BE24 pedem 3 anos; a visão Município da BE24 e a BE13 pedem 2. A mensagem do 422 diz "dois anos completos".
+5. **Erros de validação** voltam no formato `{"detail": ...}` do FastAPI, não em `{code, message}`. O front trata pelo status (422 → `validation_error`).
 
-O front mostra esses blocos num painel próprio quando o formato for fechado. As "salas acessíveis", citadas no critério 1 da FE27, são `qt_salas_utilizadas_acessiveis`: uma quantidade, que por isso não entra no índice sim/não da prévia.
+## 5. Para ligar no Vercel e em produção
 
-## 4. Regras de cálculo (as da BE13 e da BE15)
+1. Conferir no Render, com `curl`:
+   - as três rotas, com dois exercícios;
+   - os casos da seção 3 com dados reais;
+   - o CORS para o domínio do Vercel.
 
-- Sim = 1 e não = 0. Sem informação fica fora do cálculo. Todos os indicadores têm o mesmo peso.
-- Índice da escola: 100 × presentes ÷ válidos, só com os indicadores pedidos.
-- Referência: média simples dos índices das demais escolas elegíveis da mesma rede e município, sem a escola selecionada. O mock aproxima essa média pela média dos percentuais por indicador; a API deve usar a regra da BE13.
-- `cobertura_indicadores_reduzida` e `cobertura_pares_percentual` seguem a BE13.
-- Visão Município: média simples dos índices escolares (`media_simples_indices_escolares`), como na BE15.
+   Exemplo: `curl "https://labes-api-olw6.onrender.com/conectividade/analise-temporal/municipios/1502103?ano_inicio=2024&ano_fim=2025&indicadores=in_internet"`.
 
-### Estados
-
-| Visão     | `situacao`            | Significado                                                               |
-| --------- | --------------------- | ------------------------------------------------------------------------- |
-| Escola    | `disponivel`          | Escola e referência com dados.                                            |
-| Escola    | `escola_sem_dados`    | Escola sem registro ou sem resposta válida no ano (lacuna, não zero).     |
-| Escola    | `sem_pares_municipio` | Nenhuma outra escola elegível da rede no município.                       |
-| Escola    | `sem_pares_validos`   | Há pares, mas nenhum com informação válida.                               |
-| Município | `com_dados`           | Cobertura calculada.                                                      |
-| Município | `sem_dados`           | Há escolas elegíveis, mas nenhuma com informação nos indicadores pedidos. |
-| Município | `denominador_zero`    | Nenhuma escola elegível no recorte. Não é cobertura de 0%.                |
-
-## 5. Erros (os da BE13)
-
-| HTTP | `code`                                         | Quando                                                                      |
-| ---- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| 404  | `not_found`                                    | Escola ou município fora do recorte do SIE.                                 |
-| 422  | `validation_error`                             | Intervalo com menos de dois anos, rede inválida ou indicador de outra área. |
-| 503  | `warehouse_unavailable`                        | Banco ou warehouse indisponível.                                            |
-| 500  | `source_data_inconsistent` ou `internal_error` | Dados inconsistentes ou falha inesperada.                                   |
-
-## 6. Conferência sugerida (critério 3 da BE23 e da BE24)
-
-A tela simula estes casos, que podem virar amostras de QA com dados reais:
-
-| Caso                    | Simulação no front                                                                              | O que a tela mostra                                               |
-| ----------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Dois exercícios válidos | Qualquer escola ou município fora dos casos abaixo                                              | Série, composição e cobertura por ano.                            |
-| Zero declarado          | Cametá: nenhuma escola com elevador (acessibilidade) ou tablet para alunos (conectividade)      | 0% com respostas válidas, distinto de "sem informação".           |
-| Informação ausente      | INEP múltiplo de 11: sem registro em 2024; município com código múltiplo de 7: 2023 `sem_dados` | Lacuna na linha e "Sem dados" na composição.                      |
-| Baixa cobertura         | INEP múltiplo de 13                                                                             | Aviso de cobertura reduzida.                                      |
-| Ausência de pares       | Rede Federal                                                                                    | Referência vazia ("sem pares") e `denominador_zero` no município. |
-| Falha da consulta       | Breves                                                                                          | Erro com "Tentar novamente".                                      |
-
-## 7. Pontos a confirmar com o back, Dados e Requisitos
-
-1. **Indicadores (#107):** confirmar as listas da seção 3, inclusive a exclusão de `in_acessibilidade_inexistente` e a entrada de `in_redes_sociais` ("usos da rede").
-2. **Quantidades e categorias:** formato do bloco separado e unidades, em especial as salas acessíveis (FE27) e os equipamentos (BE24).
-3. **`indicadores` na comparação da escola:** é novo em relação à BE13. Sem ele, a FE27 e a FE29 não conseguem filtrar recursos e métricas.
-4. **Referência da mesma rede:** com `rede_ensino` vazio, a API compara com todas as redes, como na BE13, ou já usa a rede da escola? O front envia a rede da escola por padrão.
-5. **PIBID:** a BE23 cita o filtro "quando aplicável". Hoje o front mantém o PIBID só no Panorama do Pará. Um parâmetro `pibid` nas duas rotas resolveria.
-6. **Elegibilidade:** quais escolas entram no denominador (ativas no ano, mesmas regras da infraestrutura?).
-7. **Pesos:** confirmar o mesmo peso para todos os indicadores, como na infraestrutura.
-
-## 8. Quando a BE23 e a BE24 forem publicadas
-
-1. Conferir no Render com `curl` pelo menos dois exercícios, os casos da seção 6 e o CORS para o domínio do Vercel.
-2. Passar `acessibilidadeTemporalFicticia` e `conectividadeTemporalFicticia` para `false` nos três `environment*.ts`. A facade já chama as rotas, e o aviso de prévia some sozinho.
-3. Copiar o `openapi.json` publicado, rodar `npm run generate:api` e trocar as chamadas diretas do `HttpClient` pelas funções geradas, se o formato final for o da BE13 e da BE15.
-4. Se o formato mudar, ajustar a facade e os mappers, e atualizar este documento.
+2. Com o 500 corrigido, passar as duas flags para `false` em `environment.vercel.ts` e `environment.prod.ts`.
+3. Quando as rotas entrarem no `openapi.json`, rodar `npm run generate:api` e trocar os tipos de `*.contrato.ts` pelos gerados.

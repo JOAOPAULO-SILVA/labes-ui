@@ -7,18 +7,12 @@ import {
   provideAnaliseTemporalDaArea,
 } from './facades/analise-temporal-area.facade';
 import { AcessibilidadeFacade } from './facades/acessibilidade.facade';
-import { ConectividadeFacade } from './facades/conectividade.facade';
-import {
-  AREA_ACESSIBILIDADE,
-  AREA_CONECTIVIDADE,
-  ConfigAreaAnaliseTemporal,
-} from './utils/area-analise-temporal';
+import { AREA_ACESSIBILIDADE, ConfigAreaAnaliseTemporal } from './utils/area-analise-temporal';
 
 /**
- * Análise temporal de acessibilidade e conectividade (FE27–FE30): as mesmas telas da
- * infraestrutura (análise por escola, por município e comparação múltipla), com a área e a
- * fonte dos dados fornecidas pela rota (simulada até a BE23/BE24), e o panorama do Pará (dados
- * da API) como terceira aba.
+ * Análise temporal de acessibilidade (FE27, FE28): as mesmas telas da infraestrutura (análise
+ * por escola, por município e comparação múltipla), com a área e a fonte dos dados fornecidas
+ * pela rota (BE23 na escola; simulada no município), e o panorama do Pará como terceira aba.
  */
 function rotasAnaliseTemporalDaArea(
   config: ConfigAreaAnaliseTemporal & { area: AreaComApiPropria },
@@ -111,11 +105,28 @@ export const indicadoresRoutes: Routes = [
         (m) => m.VisaoGeralPageComponent,
       ),
   },
-  ...rotasAnaliseTemporalDaArea(AREA_CONECTIVIDADE, ConectividadeFacade, () =>
-    import('./pages/conectividade/analise-temporal-page/analise-temporal-page.component').then(
-      (m) => m.AnaliseTemporalPageComponent,
-    ),
-  ),
+  // FE29 e FE30: telas próprias, porque a BE24 agrega cada métrica pelo tipo (sem índice).
+  {
+    path: 'conectividade/analise-temporal',
+    loadComponent: () =>
+      import('./pages/conectividade/analise-temporal-escola-page/conectividade-escola-page.component').then(
+        (m) => m.ConectividadeEscolaPageComponent,
+      ),
+  },
+  {
+    path: 'conectividade/analise-temporal/municipio',
+    loadComponent: () =>
+      import('./pages/conectividade/analise-temporal-municipio-page/conectividade-municipio-page.component').then(
+        (m) => m.ConectividadeMunicipioPageComponent,
+      ),
+  },
+  {
+    path: 'conectividade/analise-temporal/panorama',
+    loadComponent: () =>
+      import('./pages/conectividade/analise-temporal-page/analise-temporal-page.component').then(
+        (m) => m.AnaliseTemporalPageComponent,
+      ),
+  },
   {
     path: 'conectividade/escolas',
     loadComponent: () =>

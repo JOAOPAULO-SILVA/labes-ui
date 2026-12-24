@@ -131,7 +131,9 @@ export type SituacaoComparacaoMunicipioModel =
   | 'disponivel'
   | 'escola_sem_dados'
   | 'sem_pares_validos'
-  | 'sem_pares_municipio';
+  | 'sem_pares_municipio'
+  /** BE23: a escola tem dados no ano, mas sem vínculo com o município histórico. */
+  | 'municipio_historico_indisponivel';
 
 /** Ponto anual da comparação Escola × Município. `null` é ausência de dado, nunca zero. */
 export interface PontoComparacaoMunicipioModel {

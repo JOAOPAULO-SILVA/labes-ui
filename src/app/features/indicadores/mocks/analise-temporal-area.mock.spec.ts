@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
 
 import { EscolaBuscaModel, RecorteMunicipioModel } from '../models/infraestrutura.models';
-import { AREA_ACESSIBILIDADE, AREA_CONECTIVIDADE } from '../utils/area-analise-temporal';
+import { AREA_ACESSIBILIDADE } from '../utils/area-analise-temporal';
 import {
   gerarComparacaoAreaFicticia,
   gerarVisaoMunicipioAreaFicticia,
@@ -50,14 +50,14 @@ describe('gerarComparacaoAreaFicticia', () => {
     const a = gerarComparacaoAreaFicticia(ACESSIBILIDADE, escola(15012345), RECORTE);
     const b = gerarComparacaoAreaFicticia(ACESSIBILIDADE, escola(15012345), RECORTE);
     expect(a).toEqual(b);
-    expect(a.metodologia.indicadores).toHaveLength(10);
+    expect(a.metodologia.indicadores).toHaveLength(15);
     expect(a.metodologia.anos).toEqual([2022, 2023, 2024, 2025]);
 
     for (const p of a.serie) {
       const valores = Object.values(p.composicao_escola);
       const validos = valores.filter((v) => v !== null).length;
       const presentes = valores.filter((v) => v === 1).length;
-      expect(p.total_indicadores).toBe(10);
+      expect(p.total_indicadores).toBe(15);
       expect(p.quantidade_indicadores_validos).toBe(validos);
       expect(p.quantidade_indicadores_presentes).toBe(presentes);
       if (validos > 0) {
@@ -67,15 +67,11 @@ describe('gerarComparacaoAreaFicticia', () => {
     }
   });
 
-  it('muda os valores entre as áreas', () => {
-    const conectividade = {
-      area: 'conectividade',
-      indicadores: AREA_CONECTIVIDADE.indicadores,
-      semente: AREA_CONECTIVIDADE.semente,
-    };
+  it('muda os valores com a semente da área', () => {
+    const outra = { ...ACESSIBILIDADE, semente: 2_000_029 };
     const a = gerarComparacaoAreaFicticia(ACESSIBILIDADE, escola(15012345), RECORTE);
-    const c = gerarComparacaoAreaFicticia(conectividade, escola(15012345), RECORTE);
-    expect(c.metodologia.total_indicadores).toBe(13);
+    const c = gerarComparacaoAreaFicticia(outra, escola(15012345), RECORTE);
+    expect(c.metodologia.total_indicadores).toBe(15);
     expect(c.serie.map((p) => p.media_municipal_percentual)).not.toEqual(
       a.serie.map((p) => p.media_municipal_percentual),
     );

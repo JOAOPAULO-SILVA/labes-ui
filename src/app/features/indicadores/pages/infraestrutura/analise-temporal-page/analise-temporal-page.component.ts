@@ -114,8 +114,8 @@ const ERROS_RECUPERAVEIS = new Set([
  * Aba "Análise por Escola" (REQ07 Frente 1, FE12): uma escola-alvo comparada à média das
  * demais escolas do mesmo município, no recorte de rede e anos escolhido nos filtros.
  * Serve às três áreas: a rota fornece a área (`AREA_ANALISE_TEMPORAL`) e a fonte dos dados
- * (`FONTE_ANALISE_TEMPORAL`); sem elas, é a análise de infraestrutura. Em acessibilidade e
- * conectividade (FE27, FE29), um seletor escolhe os indicadores do índice.
+ * (`FONTE_ANALISE_TEMPORAL`); sem elas, é a análise de infraestrutura. Quando a API da área
+ * aceitar `indicadores`, um seletor escolhe os indicadores do índice (`seletorEscola`).
  */
 @Component({
   selector: 'app-analise-temporal-page',
@@ -208,6 +208,7 @@ export class AnaliseTemporalPageComponent implements OnInit {
     label: r,
     value: r,
   }));
+  protected readonly dicaAnos = `Selecionar no mínimo ${this.area.minimoAnosEscola} anos`;
   protected readonly dicaRede = this.area.referenciaNaRedeDaEscola
     ? 'Ao escolher a escola, a referência passa a ser a rede dela. Limpe para comparar com todas as redes.'
     : '';
