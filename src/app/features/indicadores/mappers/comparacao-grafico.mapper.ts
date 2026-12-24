@@ -113,6 +113,35 @@ export const TEXTOS_COMPARACAO = {
     'Não existem dados de infraestrutura suficientes para desenhar a evolução temporal deste item no período selecionado.',
 } as const;
 
+/**
+ * Textos da análise por escola de uma área (infraestrutura, acessibilidade ou conectividade).
+ * Só mudam o nome da área e as frases que a citam; para infraestrutura o resultado é igual a
+ * `TEXTOS_COMPARACAO`.
+ */
+export function textosComparacaoDaArea(nome: string, termo: string) {
+  const semDados = `Não existem dados de ${termo} suficientes`;
+  return {
+    ...TEXTOS_COMPARACAO,
+    titulo: `${nome} • Análise Temporal`,
+    tituloGrafico: `Evolução temporal da ${termo} da escola`,
+    regras: [
+      ...TEXTOS_COMPARACAO.regras.slice(0, -1),
+      `O índice representa disponibilidade de ${termo}, não qualidade escolar.`,
+    ],
+    composicao: {
+      ...TEXTOS_COMPARACAO.composicao,
+      semDados: `${semDados} para preencher a composição de índices no período selecionado.`,
+    },
+    territorial: {
+      ...TEXTOS_COMPARACAO.territorial,
+      semDadosPeriodo: `${semDados} para preencher a composição das demais escolas do município no período selecionado.`,
+    },
+    semHistorico: `${semDados} para desenhar a evolução temporal deste item no período selecionado.`,
+  };
+}
+
+export type TextosComparacaoModel = ReturnType<typeof textosComparacaoDaArea>;
+
 /** Os 17 indicadores da metodologia infraestrutura-v2-provisoria (contrato BE-05 v2). */
 export const INDICADORES_METODOLOGIA = [
   'in_agua_potavel',

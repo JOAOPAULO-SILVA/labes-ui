@@ -97,10 +97,14 @@ function serieFicticia(codigo: number, base: number, cenario: CenarioPrototipo, 
   });
 }
 
-/** Séries do gráfico: alvos na ordem escolhida, cada escola seguida da sua referência. */
+/**
+ * Séries do gráfico: alvos na ordem escolhida, cada escola seguida da sua referência.
+ * `semente` muda os valores fictícios entre as áreas (0 = infraestrutura).
+ */
 export function montarSeries(
   alvos: AlvoComparacao[],
   cenario: CenarioPrototipo,
+  semente = 0,
 ): SerieComparacao[] {
   return alvos.flatMap((alvo, i): SerieComparacao[] => {
     const cor = CORES[i % CORES.length];
@@ -112,7 +116,7 @@ export function montarSeries(
           nome: alvo.nome,
           legenda: `Município: ${alvo.nome}`,
           cor,
-          pontos: serieFicticia(alvo.codigo, 45, cenario, false),
+          pontos: serieFicticia(alvo.codigo + semente, 45, cenario, false),
         },
       ];
     }
@@ -124,7 +128,7 @@ export function montarSeries(
         legenda: `Escola: ${alvo.nome}`,
         municipio: alvo.municipio,
         cor,
-        pontos: serieFicticia(alvo.codigo, 40, cenario, true),
+        pontos: serieFicticia(alvo.codigo + semente, 40, cenario, true),
       },
       {
         id: `referencia:${alvo.codigo}`,
@@ -134,7 +138,7 @@ export function montarSeries(
         escolaVinculada: alvo.nome,
         municipio: alvo.municipio,
         cor,
-        pontos: serieFicticia(alvo.codigo + 7, 45, cenario, false),
+        pontos: serieFicticia(alvo.codigo + semente + 7, 45, cenario, false),
       },
     ];
   });

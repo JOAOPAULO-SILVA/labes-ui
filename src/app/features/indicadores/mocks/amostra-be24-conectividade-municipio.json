@@ -1,0 +1,289 @@
+{
+  "descricao": "analise_temporal_conectividade_municipio",
+  "data": {
+    "municipio": { "co_municipio": 1502103, "no_municipio": "Cametá" },
+    "filtros": {
+      "rede_ensino": [],
+      "pibid": null,
+      "ano_inicio": 2023,
+      "ano_fim": 2025,
+      "indicadores": ["in_internet", "tp_rede_local", "qt_desktop_aluno"]
+    },
+    "metodologia": {
+      "versao": "conectividade-municipio-v1-provisoria",
+      "homologada": false,
+      "formula": "agregacao_por_tipo_de_metrica",
+      "tipos_metricas": {
+        "in_internet": "presenca",
+        "tp_rede_local": "categoria",
+        "qt_desktop_aluno": "quantidade"
+      },
+      "avisos": [
+        "Metodologia descritiva provisória, pendente de homologação pela equipe de Dados.",
+        "O vínculo histórico escola/município usa CO_ENTIDADE + NU_ANO_CENSO da silver.infraestrutura_comum.",
+        "IN_* é presença 0/1; TP_REDE_LOCAL é categoria; QT_* são quantidades absolutas.",
+        "O marcador 88888 de valor extremo é preservado e excluído de soma e média de equipamentos."
+      ]
+    },
+    "serie": [
+      {
+        "ano": 2023,
+        "quantidade_escolas_elegiveis": 224,
+        "quantidade_escolas_com_informacao": 222,
+        "quantidade_escolas_sem_dados": 2,
+        "cobertura_informacao_percentual": 99.11,
+        "situacao": "com_dados",
+        "indicadores": {
+          "in_internet": {
+            "tipo": "presenca",
+            "unidade": "resposta_0_1",
+            "regra_calculo": "Percentual = 100 x escolas com resposta 1 / escolas com resposta válida (0 ou 1); NULL e códigos especiais de não informado, quando previstos no campo, ficam fora do denominador.",
+            "quantidade_escolas_elegiveis": 224,
+            "quantidade_escolas_validas": 222,
+            "quantidade_escolas_sem_dados": 2,
+            "cobertura_percentual": 99.11,
+            "quantidade_presentes": 131,
+            "percentual_presentes": 59.01,
+            "categorias": null,
+            "quantidade_total": null,
+            "quantidade_escolas_com_quantidade": null,
+            "quantidade_escolas_com_valor_extremo": null,
+            "media_por_escola": null,
+            "observacao_valor_extremo": null
+          },
+          "tp_rede_local": {
+            "tipo": "categoria",
+            "unidade": "codigo_categoria",
+            "regra_calculo": "Distribuição por código de categoria; percentual = 100 x escolas na categoria / respostas válidas (códigos 0 a 3); código 9 e NULL ficam fora.",
+            "quantidade_escolas_elegiveis": 224,
+            "quantidade_escolas_validas": 109,
+            "quantidade_escolas_sem_dados": 115,
+            "cobertura_percentual": 48.66,
+            "quantidade_presentes": null,
+            "percentual_presentes": null,
+            "categorias": [
+              {
+                "codigo": 0,
+                "descricao": "Sem rede local",
+                "quantidade_escolas": 17,
+                "percentual_validos": 15.6
+              },
+              {
+                "codigo": 1,
+                "descricao": "Rede local a cabo",
+                "quantidade_escolas": 21,
+                "percentual_validos": 19.27
+              },
+              {
+                "codigo": 2,
+                "descricao": "Rede local wireless",
+                "quantidade_escolas": 52,
+                "percentual_validos": 47.71
+              },
+              {
+                "codigo": 3,
+                "descricao": "Rede local a cabo e wireless",
+                "quantidade_escolas": 19,
+                "percentual_validos": 17.43
+              }
+            ],
+            "quantidade_total": null,
+            "quantidade_escolas_com_quantidade": null,
+            "quantidade_escolas_com_valor_extremo": null,
+            "media_por_escola": null,
+            "observacao_valor_extremo": null
+          },
+          "qt_desktop_aluno": {
+            "tipo": "quantidade",
+            "unidade": "equipamentos",
+            "regra_calculo": "Total = soma das quantidades diferentes de 88888; média = total / escolas com quantidade utilizável. O marcador 88888 é contado à parte.",
+            "quantidade_escolas_elegiveis": 224,
+            "quantidade_escolas_validas": 221,
+            "quantidade_escolas_sem_dados": 3,
+            "cobertura_percentual": 98.66,
+            "quantidade_presentes": null,
+            "percentual_presentes": null,
+            "categorias": null,
+            "quantidade_total": 239,
+            "quantidade_escolas_com_quantidade": 221,
+            "quantidade_escolas_com_valor_extremo": 0,
+            "media_por_escola": 1.08,
+            "observacao_valor_extremo": "O código 88888 é um marcador de valor extremo do Censo Escolar; foi preservado na contagem de registros, mas excluído de soma e média."
+          }
+        }
+      },
+      {
+        "ano": 2024,
+        "quantidade_escolas_elegiveis": 224,
+        "quantidade_escolas_com_informacao": 218,
+        "quantidade_escolas_sem_dados": 6,
+        "cobertura_informacao_percentual": 97.32,
+        "situacao": "com_dados",
+        "indicadores": {
+          "in_internet": {
+            "tipo": "presenca",
+            "unidade": "resposta_0_1",
+            "regra_calculo": "Percentual = 100 x escolas com resposta 1 / escolas com resposta válida (0 ou 1); NULL e códigos especiais de não informado, quando previstos no campo, ficam fora do denominador.",
+            "quantidade_escolas_elegiveis": 224,
+            "quantidade_escolas_validas": 218,
+            "quantidade_escolas_sem_dados": 6,
+            "cobertura_percentual": 97.32,
+            "quantidade_presentes": 107,
+            "percentual_presentes": 49.08,
+            "categorias": null,
+            "quantidade_total": null,
+            "quantidade_escolas_com_quantidade": null,
+            "quantidade_escolas_com_valor_extremo": null,
+            "media_por_escola": null,
+            "observacao_valor_extremo": null
+          },
+          "tp_rede_local": {
+            "tipo": "categoria",
+            "unidade": "codigo_categoria",
+            "regra_calculo": "Distribuição por código de categoria; percentual = 100 x escolas na categoria / respostas válidas (códigos 0 a 3); código 9 e NULL ficam fora.",
+            "quantidade_escolas_elegiveis": 224,
+            "quantidade_escolas_validas": 72,
+            "quantidade_escolas_sem_dados": 152,
+            "cobertura_percentual": 32.14,
+            "quantidade_presentes": null,
+            "percentual_presentes": null,
+            "categorias": [
+              {
+                "codigo": 0,
+                "descricao": "Sem rede local",
+                "quantidade_escolas": 4,
+                "percentual_validos": 5.56
+              },
+              {
+                "codigo": 1,
+                "descricao": "Rede local a cabo",
+                "quantidade_escolas": 20,
+                "percentual_validos": 27.78
+              },
+              {
+                "codigo": 2,
+                "descricao": "Rede local wireless",
+                "quantidade_escolas": 33,
+                "percentual_validos": 45.83
+              },
+              {
+                "codigo": 3,
+                "descricao": "Rede local a cabo e wireless",
+                "quantidade_escolas": 15,
+                "percentual_validos": 20.83
+              }
+            ],
+            "quantidade_total": null,
+            "quantidade_escolas_com_quantidade": null,
+            "quantidade_escolas_com_valor_extremo": null,
+            "media_por_escola": null,
+            "observacao_valor_extremo": null
+          },
+          "qt_desktop_aluno": {
+            "tipo": "quantidade",
+            "unidade": "equipamentos",
+            "regra_calculo": "Total = soma das quantidades diferentes de 88888; média = total / escolas com quantidade utilizável. O marcador 88888 é contado à parte.",
+            "quantidade_escolas_elegiveis": 224,
+            "quantidade_escolas_validas": 218,
+            "quantidade_escolas_sem_dados": 6,
+            "cobertura_percentual": 97.32,
+            "quantidade_presentes": null,
+            "percentual_presentes": null,
+            "categorias": null,
+            "quantidade_total": 160,
+            "quantidade_escolas_com_quantidade": 218,
+            "quantidade_escolas_com_valor_extremo": 0,
+            "media_por_escola": 0.73,
+            "observacao_valor_extremo": "O código 88888 é um marcador de valor extremo do Censo Escolar; foi preservado na contagem de registros, mas excluído de soma e média."
+          }
+        }
+      },
+      {
+        "ano": 2025,
+        "quantidade_escolas_elegiveis": 226,
+        "quantidade_escolas_com_informacao": 221,
+        "quantidade_escolas_sem_dados": 5,
+        "cobertura_informacao_percentual": 97.79,
+        "situacao": "com_dados",
+        "indicadores": {
+          "in_internet": {
+            "tipo": "presenca",
+            "unidade": "resposta_0_1",
+            "regra_calculo": "Percentual = 100 x escolas com resposta 1 / escolas com resposta válida (0 ou 1); NULL e códigos especiais de não informado, quando previstos no campo, ficam fora do denominador.",
+            "quantidade_escolas_elegiveis": 226,
+            "quantidade_escolas_validas": 221,
+            "quantidade_escolas_sem_dados": 5,
+            "cobertura_percentual": 97.79,
+            "quantidade_presentes": 156,
+            "percentual_presentes": 70.59,
+            "categorias": null,
+            "quantidade_total": null,
+            "quantidade_escolas_com_quantidade": null,
+            "quantidade_escolas_com_valor_extremo": null,
+            "media_por_escola": null,
+            "observacao_valor_extremo": null
+          },
+          "tp_rede_local": {
+            "tipo": "categoria",
+            "unidade": "codigo_categoria",
+            "regra_calculo": "Distribuição por código de categoria; percentual = 100 x escolas na categoria / respostas válidas (códigos 0 a 3); código 9 e NULL ficam fora.",
+            "quantidade_escolas_elegiveis": 226,
+            "quantidade_escolas_validas": 138,
+            "quantidade_escolas_sem_dados": 88,
+            "cobertura_percentual": 61.06,
+            "quantidade_presentes": null,
+            "percentual_presentes": null,
+            "categorias": [
+              {
+                "codigo": 0,
+                "descricao": "Sem rede local",
+                "quantidade_escolas": 11,
+                "percentual_validos": 7.97
+              },
+              {
+                "codigo": 1,
+                "descricao": "Rede local a cabo",
+                "quantidade_escolas": 17,
+                "percentual_validos": 12.32
+              },
+              {
+                "codigo": 2,
+                "descricao": "Rede local wireless",
+                "quantidade_escolas": 88,
+                "percentual_validos": 63.77
+              },
+              {
+                "codigo": 3,
+                "descricao": "Rede local a cabo e wireless",
+                "quantidade_escolas": 22,
+                "percentual_validos": 15.94
+              }
+            ],
+            "quantidade_total": null,
+            "quantidade_escolas_com_quantidade": null,
+            "quantidade_escolas_com_valor_extremo": null,
+            "media_por_escola": null,
+            "observacao_valor_extremo": null
+          },
+          "qt_desktop_aluno": {
+            "tipo": "quantidade",
+            "unidade": "equipamentos",
+            "regra_calculo": "Total = soma das quantidades diferentes de 88888; média = total / escolas com quantidade utilizável. O marcador 88888 é contado à parte.",
+            "quantidade_escolas_elegiveis": 226,
+            "quantidade_escolas_validas": 221,
+            "quantidade_escolas_sem_dados": 5,
+            "cobertura_percentual": 97.79,
+            "quantidade_presentes": null,
+            "percentual_presentes": null,
+            "categorias": null,
+            "quantidade_total": 210,
+            "quantidade_escolas_com_quantidade": 221,
+            "quantidade_escolas_com_valor_extremo": 0,
+            "media_por_escola": 0.95,
+            "observacao_valor_extremo": "O código 88888 é um marcador de valor extremo do Censo Escolar; foi preservado na contagem de registros, mas excluído de soma e média."
+          }
+        }
+      }
+    ]
+  }
+}

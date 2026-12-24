@@ -19,6 +19,7 @@ import { AppDialogSize } from './app-dialog.types';
       [resizable]="false"
       [style]="dialogStyle()"
       [breakpoints]="breakpoints"
+      [baseZIndex]="baseZIndex"
       (visibleChange)="onVisibleChange($event)"
       (onHide)="onHide()"
     >
@@ -36,6 +37,13 @@ export class AppDialogComponent {
   readonly closeOnEscape = input(true);
   readonly visibleChange = output<boolean>();
   readonly closed = output<void>();
+
+  /**
+   * O cabeçalho fixo fica em z-index 2000 (header.component.scss). O PrimeNG soma
+   * esta base aos 1100 do modal: diálogo e máscara ficam acima do cabeçalho, sem
+   * esconder o título e o botão de fechar no celular.
+   */
+  readonly baseZIndex = 1000;
 
   readonly breakpoints = {
     '960px': '90vw',

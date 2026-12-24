@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AppSelectComponent } from '../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../shared/ui/select/app-select.types';
-import { TEXTOS_COMPARACAO } from '../../mappers/comparacao-grafico.mapper';
 import { ItemComposicaoIndiceModel } from '../../models/infraestrutura.models';
+import { AREA_ANALISE_TEMPORAL } from '../../utils/area-analise-temporal';
 
 const ICONES = { sim: 'pi-check-circle', nao: 'pi-times-circle', sem_dados: 'pi-minus-circle' };
 
@@ -45,7 +45,8 @@ export class ComposicaoIndiceComponent {
   readonly resumoAnos = input<readonly string[]>([]);
   readonly anoChange = output<number>();
 
-  protected readonly textos = TEXTOS_COMPARACAO;
+  /** Textos da área da página (padrão: infraestrutura). */
+  protected readonly textos = inject(AREA_ANALISE_TEMPORAL).textosEscola;
   protected readonly icones = ICONES;
 
   /** Sem dados no período, o seletor de ano do painel some (REQ07 §2.5). */

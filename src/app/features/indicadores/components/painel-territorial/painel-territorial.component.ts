@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
-import { TEXTOS_COMPARACAO, formatarPercentual } from '../../mappers/comparacao-grafico.mapper';
+import { formatarPercentual } from '../../mappers/comparacao-grafico.mapper';
 import { ItemComposicaoTerritorialModel } from '../../models/infraestrutura.models';
+import { AREA_ANALISE_TEMPORAL } from '../../utils/area-analise-temporal';
 
 /**
  * `sem_registro`: o ano é uma lacuna da escola (sem município de referência).
@@ -45,7 +46,8 @@ export class PainelTerritorialComponent {
   /** Quantidade de linhas do skeleton enquanto carrega. */
   readonly totalIndicadores = input(17);
 
-  protected readonly textos = TEXTOS_COMPARACAO.territorial;
+  /** Textos da área da página (padrão: infraestrutura). */
+  protected readonly textos = inject(AREA_ANALISE_TEMPORAL).textosEscola.territorial;
 
   protected readonly linhas = computed<LinhaTerritorialModel[]>(() =>
     this.itens().map((item) => {

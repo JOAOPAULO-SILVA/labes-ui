@@ -18,6 +18,7 @@ import { AppRangeValue } from '../../../../../shared/ui/range-slider/app-range-s
 import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
 import { AbasAnaliseTemporalComponent } from '../../../components/abas-analise-temporal/abas-analise-temporal.component';
+import { AvisoDadosFicticiosComponent } from '../../../components/aviso-dados-ficticios/aviso-dados-ficticios.component';
 import { CoberturaAnosComponent } from '../../../components/cobertura-anos/cobertura-anos.component';
 import {
   ComparacaoGraficoComponent,
@@ -26,18 +27,13 @@ import {
 import { ComparacaoResumoComponent } from '../../../components/comparacao-resumo/comparacao-resumo.component';
 import { FiltrosAnaliseComponent } from '../../../components/filtros-analise/filtros-analise.component';
 import { PaginaCabecalhoComponent } from '../../../components/pagina-cabecalho/pagina-cabecalho.component';
-import { InfraestruturaFacade } from '../../../facades/infraestrutura.facade';
-import {
-  INDICADORES_METODOLOGIA,
-  LABELS_INDICADORES,
-  TEXTOS_COMPARACAO,
-} from '../../../mappers/comparacao-grafico.mapper';
+import { FONTE_ANALISE_TEMPORAL } from '../../../facades/analise-temporal-area.facade';
+import { TEXTOS_COMPARACAO } from '../../../mappers/comparacao-grafico.mapper';
 import {
   ClassificacaoSerieMunicipio,
   FILTROS_MUNICIPIO_PADRAO,
   FiltrosMunicipioModel,
   TEXTOS_MUNICIPIO,
-  TOTAL_INDICADORES,
   classificarSerieMunicipio,
   montarCartaoAno,
   montarCartoesAnoVazios,
@@ -54,6 +50,7 @@ import {
   RedeEnsinoModel,
   VisaoTemporalMunicipioModel,
 } from '../../../models/infraestrutura.models';
+import { AREA_ANALISE_TEMPORAL } from '../../../utils/area-analise-temporal';
 import { injectTelaCompacta } from '../../../utils/tela-compacta';
 import {
   ANOS_PADRAO,
@@ -99,7 +96,8 @@ const LEGENDA: readonly ItemLegendaGrafico[] = [
 /**
  * Aba "Análise por Município" (REQ07 Frente 2, FE16): a cobertura média de infraestrutura
  * das escolas de um município, ano a ano, no recorte de rede, anos e indicadores escolhido.
- * Os filtros só valem depois de "Aplicar".
+ * Os filtros só valem depois de "Aplicar". Serve às três áreas, como a aba por escola: a
+ * rota fornece a área e a fonte dos dados (padrão: infraestrutura).
  */
 @Component({
   selector: 'app-visao-municipio-page',
@@ -111,6 +109,7 @@ const LEGENDA: readonly ItemLegendaGrafico[] = [
     AppRangeSliderComponent,
     AppSelectComponent,
     AbasAnaliseTemporalComponent,
+    AvisoDadosFicticiosComponent,
     CoberturaAnosComponent,
     ComparacaoGraficoComponent,
     ComparacaoResumoComponent,
@@ -122,9 +121,15 @@ const LEGENDA: readonly ItemLegendaGrafico[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VisaoMunicipioPageComponent implements OnInit {
-  private readonly facade = inject(InfraestruturaFacade);
+  private readonly facade = inject(FONTE_ANALISE_TEMPORAL);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly textos = TEXTOS_MUNICIPIO;
+  protected readonly area = inject(AREA_ANALISE_TEMPORAL);
+  protected readonly textos = this.area.textosMunicipio;
+  /** Padrão da área: todos os indicadores dela selecionados. */
+  private readonly filtrosPadrao: FiltrosMunicipioModel = {
+    ...FILTROS_MUNICIPIO_PADRAO,
+    indicadores: this.area.indicadores,
+  };
   protected readonly legenda = LEGENDA;
   protected readonly telaCompacta = injectTelaCompacta();
 
@@ -133,9 +138,9 @@ export class VisaoMunicipioPageComponent implements OnInit {
   protected readonly anosDisponiveis = signal<readonly number[]>([]);
 
   /** Filtros aplicados (consultados na API). */
-  protected readonly filtros = signal<FiltrosMunicipioModel>(FILTROS_MUNICIPIO_PADRAO);
+  protected readonly filtros = signal<FiltrosMunicipioModel>(this.filtrosPadrao);
   /** Filtros em edição; viram consulta só em "Aplicar". */
-  protected readonly rascunho = signal<FiltrosMunicipioModel>(FILTROS_MUNICIPIO_PADRAO);
+  protected readonly rascunho = signal<FiltrosMunicipioModel>(this.filtrosPadrao);
   protected readonly estado = signal<EstadoVisao>({ tipo: 'inicial' });
 
   protected readonly limitesAnos = computed(() => intervaloAnos(this.anosDisponiveis()));
@@ -150,11 +155,14 @@ export class VisaoMunicipioPageComponent implements OnInit {
     label: r,
     value: r,
   }));
-  protected readonly opcoesIndicadores: AppSelectOption<string>[] = INDICADORES_METODOLOGIA.map(
-    (chave) => ({ label: LABELS_INDICADORES[chave] ?? chave, value: chave }),
+  protected readonly opcoesIndicadores: AppSelectOption<string>[] = this.area.indicadores.map(
+    (chave) => ({ label: this.area.labels[chave] ?? chave, value: chave }),
   );
   protected readonly resumoIndicadores = computed(() =>
-    this.textos.filtros.indicadoresResumo(this.rascunho().indicadores.length, TOTAL_INDICADORES),
+    this.textos.filtros.indicadoresResumo(
+      this.rascunho().indicadores.length,
+      this.area.indicadores.length,
+    ),
   );
 
   /** "Aplicar" exige um município e ao menos um indicador (REQ07 §3.2). */
@@ -178,6 +186,7 @@ export class VisaoMunicipioPageComponent implements OnInit {
       this.filtros(),
       this.filtros().municipio === null ? null : this.nomeMunicipio(),
       this.limitesAnos(),
+      this.area.indicadores.length,
     ),
   );
 
@@ -342,8 +351,8 @@ export class VisaoMunicipioPageComponent implements OnInit {
 
   /** "Limpar": volta aos filtros padrão e ao estado inicial. */
   protected limpar(): void {
-    this.rascunho.set(FILTROS_MUNICIPIO_PADRAO);
-    this.filtros.set(FILTROS_MUNICIPIO_PADRAO);
+    this.rascunho.set(this.filtrosPadrao);
+    this.filtros.set(this.filtrosPadrao);
   }
 
   /** Abrir a gaveta parte dos filtros aplicados; fechar sem aplicar descarta o rascunho. */

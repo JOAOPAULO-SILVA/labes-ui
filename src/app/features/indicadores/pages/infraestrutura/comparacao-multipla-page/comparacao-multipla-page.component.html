@@ -1,8 +1,5 @@
 <div class="comparacao-multipla-page">
-  <app-pagina-cabecalho
-    titulo="Infraestrutura • Comparação múltipla"
-    subtitulo="Compare a evolução do índice de infraestrutura de até três escolas ou municípios."
-  />
+  <app-pagina-cabecalho [titulo]="textos.titulo" [subtitulo]="textos.subtitulo" />
 
   <aside class="prototipo-aviso" role="note">
     <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -121,7 +118,7 @@
 
   <figure class="grafico" [attr.aria-busy]="estadoGrafico() === 'carregando'">
     <figcaption>
-      Percentual de recursos de infraestrutura disponíveis — evolução temporal
+      {{ textos.tituloGrafico }}
     </figcaption>
 
     @if (estadoGrafico() === 'dados' && coberturaBaixa().length > 0) {
@@ -169,10 +166,7 @@
               </button>
             }
             @case ('sem_dados') {
-              <p>
-                Não existem dados de infraestrutura suficientes para os itens selecionados no
-                período de 2022 a 2025.
-              </p>
+              <p>{{ textos.semDados }}</p>
             }
           }
         </div>

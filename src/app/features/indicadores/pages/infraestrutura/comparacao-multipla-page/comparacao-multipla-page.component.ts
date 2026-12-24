@@ -15,7 +15,7 @@ import { PlotlyComponent, PlotlyService } from 'angular-plotly.js';
 import { AppSelectComponent } from '../../../../../shared/ui/select/app-select.component';
 import { AppSelectOption } from '../../../../../shared/ui/select/app-select.types';
 import { PaginaCabecalhoComponent } from '../../../components/pagina-cabecalho/pagina-cabecalho.component';
-import { InfraestruturaFacade } from '../../../facades/infraestrutura.facade';
+import { FONTE_ANALISE_TEMPORAL } from '../../../facades/analise-temporal-area.facade';
 import { EscolaBuscaModel } from '../../../models/infraestrutura.models';
 import {
   ANOS_PROTOTIPO,
@@ -32,6 +32,7 @@ import {
   removerAlvo,
   temAlgumDado,
 } from '../../../prototipos/comparacao-multipla.prototipo';
+import { AREA_ANALISE_TEMPORAL } from '../../../utils/area-analise-temporal';
 
 PlotlyService.setPlotly(PlotlyJS);
 
@@ -53,6 +54,7 @@ function codigoMunicipio(nome: string): number {
 /**
  * FE11 — protótipo de descoberta do seletor e do gráfico da comparação múltipla.
  * Usa só o catálogo local de escolas e valores fictícios; não chama a API de comparação.
+ * Serve às três áreas: a rota fornece a área (textos e semente dos valores fictícios).
  */
 @Component({
   selector: 'app-comparacao-multipla-page',
@@ -63,8 +65,10 @@ function codigoMunicipio(nome: string): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComparacaoMultiplaPageComponent implements OnInit {
-  private readonly facade = inject(InfraestruturaFacade);
+  private readonly facade = inject(FONTE_ANALISE_TEMPORAL);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly textos = inject(AREA_ANALISE_TEMPORAL).textosComparacaoMultipla;
+  private readonly semente = inject(AREA_ANALISE_TEMPORAL).semente;
 
   protected readonly limite = LIMITE_ALVOS;
   protected readonly anos = ANOS_PROTOTIPO;
@@ -119,7 +123,9 @@ export class ComparacaoMultiplaPageComponent implements OnInit {
     }));
   });
 
-  protected readonly series = computed(() => montarSeries(this.alvos(), this.cenario()));
+  protected readonly series = computed(() =>
+    montarSeries(this.alvos(), this.cenario(), this.semente),
+  );
   protected readonly figura = computed(() => montarFiguraMultipla(this.series()));
   protected readonly coberturaBaixa = computed(() => escolasComCoberturaBaixa(this.series()));
 

@@ -1,0 +1,203 @@
+<div class="analise-temporal-page">
+  <app-abas-analise-temporal [abas]="abas" />
+  <app-pagina-cabecalho [titulo]="t.titulo" [subtitulo]="t.subtitulo" />
+
+  @if (avisoFicticio; as aviso) {
+    <app-aviso-dados-ficticios [texto]="aviso" />
+  }
+
+  <app-filtros-analise
+    [campos]="campos"
+    [compacto]="telaCompacta()"
+    [resumo]="resumoFiltros()"
+    [aplicarDesabilitado]="aplicarDesabilitado()"
+    (abrir)="reiniciarRascunho()"
+    (aplicar)="aplicarRascunho()"
+    (descartar)="reiniciarRascunho()"
+  />
+
+  <ng-template #campos>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Filtro da escola</span>
+      <app-select
+        [id]="'conectividade-escola-select'"
+        label="Escola"
+        placeholder="Selecione uma escola"
+        searchPlaceholder="Buscar pelo nome, município ou INEP"
+        emptyMessage="Nenhuma escola encontrada"
+        [options]="opcoesEscola()"
+        [searchable]="true"
+        [showClear]="true"
+        [loading]="catalogo() === 'carregando'"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().escola"
+        (ngModelChange)="onEscolaChange($event)"
+      />
+      <app-select
+        [id]="'conectividade-dependencia-escola-select'"
+        label="Dependência administrativa da escola"
+        placeholder="Todas"
+        [options]="opcoesDependenciaEscola()"
+        [showClear]="true"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().dependenciaEscola"
+        (ngModelChange)="alterar({ dependenciaEscola: $event })"
+      />
+      <app-select
+        [id]="'conectividade-municipio-escola-select'"
+        label="Município"
+        placeholder="Todos os municípios"
+        searchPlaceholder="Buscar município"
+        emptyMessage="Nenhum município encontrado"
+        [options]="opcoesMunicipio()"
+        [searchable]="true"
+        [showClear]="true"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().municipio"
+        (ngModelChange)="alterar({ municipio: $event })"
+      />
+    </div>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Escolas de referência</span>
+      <app-select
+        [id]="'conectividade-rede-referencia-select'"
+        label="Dependência administrativa da referência"
+        placeholder="Todas"
+        [options]="opcoesRede"
+        [hint]="t.dicaRede"
+        [showClear]="true"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().rede"
+        (ngModelChange)="alterar({ rede: $event })"
+      />
+      <app-select
+        [id]="'conectividade-pibid-referencia-select'"
+        [label]="textos.filtros.pibid"
+        placeholder="Com e sem PIBID"
+        [options]="opcoesPibid"
+        [hint]="textos.filtros.pibidDica"
+        [showClear]="true"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().pibid"
+        (ngModelChange)="alterar({ pibid: $event })"
+      />
+    </div>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Controle de tempo</span>
+      <app-range-slider
+        label="Intervalo de anos"
+        [hint]="t.anosDica"
+        [min]="limitesAnos()[0]"
+        [max]="limitesAnos()[1]"
+        [minimoInclusivo]="minimoAnos"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().anos ?? limitesAnos()"
+        (ngModelChange)="onAnosChange($event)"
+      />
+    </div>
+    <div class="filtro-grupo">
+      <span class="filtro-grupo__titulo">Seletor de métricas</span>
+      <app-multi-select
+        [label]="textos.filtros.metricas"
+        [options]="opcoesMetricas"
+        [resumo]="resumoMetricas()"
+        [hint]="textos.filtros.metricasDica"
+        [error]="erroMetricas()"
+        [disabled]="catalogo() !== 'pronto'"
+        [ngModel]="rascunho().metricas"
+        (ngModelChange)="alterar({ metricas: $event ?? [] })"
+      />
+    </div>
+  </ng-template>
+
+  <div class="comparacao-conteudo" aria-live="polite">
+    <app-comparacao-resumo
+      [itensProntos]="resumoItens()"
+      [avisoPronto]="avisoResumo()"
+      [carregando]="carregando()"
+    />
+
+    @if (situacaoAno(); as situacao) {
+      <p class="situacao-ano" role="status">{{ situacao }}</p>
+    }
+
+    <div class="metrica-grafico">
+      <app-select
+        [id]="'conectividade-escola-metrica-grafico'"
+        [label]="textos.filtros.metricaGrafico"
+        [options]="opcoesMetricaGrafico()"
+        [searchable]="true"
+        [disabled]="estado().tipo !== 'sucesso'"
+        [ngModel]="metricaGrafico()"
+        (ngModelChange)="metricaEscolhida.set($event)"
+      />
+      <p class="dica-grafico">{{ dicaGrafico() }}</p>
+    </div>
+
+    <app-comparacao-grafico
+      [titulo]="tituloGrafico()"
+      [figuraPronta]="figura()"
+      [carregando]="carregando()"
+      [mensagem]="mensagemGrafico()"
+      [erro]="erroGrafico()"
+      [acaoLabel]="acaoGrafico()"
+      (acao)="tentarNovamente()"
+    />
+
+    @if (tabela(); as tab) {
+      <section class="tabela-taxas" aria-labelledby="tabela-conectividade-escola-titulo">
+        <div class="tabela-conectividade__cabecalho">
+          <h2 id="tabela-conectividade-escola-titulo">{{ tab.titulo }}</h2>
+          <app-select
+            [id]="'conectividade-escola-ano-tabela'"
+            [label]="textos.filtros.anoTabela"
+            size="sm"
+            [options]="opcoesAnoTabela()"
+            [ngModel]="tab.ano"
+            (ngModelChange)="anoEscolhido.set($event)"
+          />
+        </div>
+        <div class="tabela-taxas__rolagem">
+          <table>
+            <caption>
+              {{
+                tab.municipio
+                  ? 'Referência: demais escolas elegíveis de ' + tab.municipio + ' no ano.'
+                  : 'Sem município de referência neste ano.'
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Métrica</th>
+                <th scope="col">Escola</th>
+                <th scope="col">Demais escolas</th>
+                <th scope="col">Diferença</th>
+                <th scope="col">Cobertura da referência</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of tab.linhas; track linha.chave) {
+                <tr>
+                  <th scope="row">{{ linha.metrica }}</th>
+                  <td>{{ linha.escola }}</td>
+                  <td>{{ linha.referencia }}</td>
+                  <td>{{ linha.diferenca }}</td>
+                  <td>{{ linha.cobertura }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="regras" aria-labelledby="regras-conectividade-escola-titulo">
+      <h2 id="regras-conectividade-escola-titulo">Regras metodológicas</h2>
+      <ol>
+        @for (regra of t.regras; track regra) {
+          <li>{{ regra }}</li>
+        }
+      </ol>
+    </section>
+  </div>
+</div>

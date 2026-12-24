@@ -12,6 +12,11 @@ export interface FiltrosEscolaModel {
   redeMunicipio: RedeEnsinoModel | null;
   /** Intervalo de anos; `null` = todos os anos disponíveis (padrão da REQ07). */
   anos: AppRangeValue | null;
+  /**
+   * Recursos ou métricas do índice (FE27, FE29); `null` = todos os da área. A infraestrutura
+   * não tem esse seletor (a BE13 usa sempre os 17 indicadores).
+   */
+  indicadores: string[] | null;
 }
 
 export const FILTROS_ESCOLA_PADRAO: FiltrosEscolaModel = {
@@ -20,6 +25,7 @@ export const FILTROS_ESCOLA_PADRAO: FiltrosEscolaModel = {
   municipio: null,
   redeMunicipio: null,
   anos: null,
+  indicadores: null,
 };
 
 /** Período da metodologia, usado se `/filtros` não informar os anos. */

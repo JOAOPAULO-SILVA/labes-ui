@@ -1,4 +1,54 @@
+import { Type } from '@angular/core';
 import { Routes } from '@angular/router';
+
+import {
+  AreaComApiPropria,
+  FonteFiltrosArea,
+  provideAnaliseTemporalDaArea,
+} from './facades/analise-temporal-area.facade';
+import { AcessibilidadeFacade } from './facades/acessibilidade.facade';
+import { AREA_ACESSIBILIDADE, ConfigAreaAnaliseTemporal } from './utils/area-analise-temporal';
+
+/**
+ * Análise temporal de acessibilidade (FE27, FE28): as mesmas telas da infraestrutura (análise
+ * por escola, por município e comparação múltipla), com a área e a fonte dos dados fornecidas
+ * pela rota (BE23 na escola; simulada no município), e o panorama do Pará como terceira aba.
+ */
+function rotasAnaliseTemporalDaArea(
+  config: ConfigAreaAnaliseTemporal & { area: AreaComApiPropria },
+  filtros: Type<FonteFiltrosArea>,
+  panorama: () => Promise<Type<unknown>>,
+): Routes {
+  const providers = provideAnaliseTemporalDaArea(config, filtros);
+  return [
+    {
+      path: `${config.area}/analise-temporal`,
+      providers,
+      loadComponent: () =>
+        import('./pages/infraestrutura/analise-temporal-page/analise-temporal-page.component').then(
+          (m) => m.AnaliseTemporalPageComponent,
+        ),
+    },
+    {
+      path: `${config.area}/analise-temporal/municipio`,
+      providers,
+      loadComponent: () =>
+        import('./pages/infraestrutura/visao-municipio-page/visao-municipio-page.component').then(
+          (m) => m.VisaoMunicipioPageComponent,
+        ),
+    },
+    { path: `${config.area}/analise-temporal/panorama`, loadComponent: panorama },
+    {
+      // Como na infraestrutura (FE11): protótipo com dados fictícios, fora do menu.
+      path: `${config.area}/comparacao-multipla`,
+      providers,
+      loadComponent: () =>
+        import('./pages/infraestrutura/comparacao-multipla-page/comparacao-multipla-page.component').then(
+          (m) => m.ComparacaoMultiplaPageComponent,
+        ),
+    },
+  ];
+}
 
 export const indicadoresRoutes: Routes = [
   {
@@ -22,13 +72,11 @@ export const indicadoresRoutes: Routes = [
         (m) => m.VisaoGeralPageComponent,
       ),
   },
-  {
-    path: 'acessibilidade/analise-temporal',
-    loadComponent: () =>
-      import('./pages/acessibilidade/analise-temporal-page/analise-temporal-page.component').then(
-        (m) => m.AnaliseTemporalPageComponent,
-      ),
-  },
+  ...rotasAnaliseTemporalDaArea(AREA_ACESSIBILIDADE, AcessibilidadeFacade, () =>
+    import('./pages/acessibilidade/analise-temporal-page/analise-temporal-page.component').then(
+      (m) => m.AnaliseTemporalPageComponent,
+    ),
+  ),
   {
     path: 'acessibilidade/escolas',
     loadComponent: () =>
@@ -57,8 +105,23 @@ export const indicadoresRoutes: Routes = [
         (m) => m.VisaoGeralPageComponent,
       ),
   },
+  // FE29 e FE30: telas próprias, porque a BE24 agrega cada métrica pelo tipo (sem índice).
   {
     path: 'conectividade/analise-temporal',
+    loadComponent: () =>
+      import('./pages/conectividade/analise-temporal-escola-page/conectividade-escola-page.component').then(
+        (m) => m.ConectividadeEscolaPageComponent,
+      ),
+  },
+  {
+    path: 'conectividade/analise-temporal/municipio',
+    loadComponent: () =>
+      import('./pages/conectividade/analise-temporal-municipio-page/conectividade-municipio-page.component').then(
+        (m) => m.ConectividadeMunicipioPageComponent,
+      ),
+  },
+  {
+    path: 'conectividade/analise-temporal/panorama',
     loadComponent: () =>
       import('./pages/conectividade/analise-temporal-page/analise-temporal-page.component').then(
         (m) => m.AnaliseTemporalPageComponent,
